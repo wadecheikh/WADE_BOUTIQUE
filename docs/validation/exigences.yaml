@@ -1,4 +1,4 @@
-# Registre des exigences — version 0.1 (phase 1)
+# Registre des exigences — version 0.3 (phase 3)
 #
 # Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
 # responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
@@ -30,8 +30,8 @@
   critere_acceptation: "Matrice pgTAP complète (rôle × table × opération × établissement) sans échec"
   responsable_validation: "Auditeur sécurité indépendant"
   phase: 3
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261215000100_socle.sql, supabase/tests/rls/matrix.ts, docs/securite/matrice-rls.md]
   resultat: non_teste
   date: null
   version_app: null
@@ -114,8 +114,8 @@
   critere_acceptation: "UPDATE/DELETE refusés même au propriétaire ; vérification de chaîne sans rupture"
   responsable_validation: "Auditeur sécurité indépendant"
   phase: 3
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261215000600_audit.sql]
   resultat: non_teste
   date: null
   version_app: null
@@ -125,11 +125,11 @@
   exigence: "Session révoquée : accès refusé immédiatement aux données médicales"
   source: "Cahier des charges §13, §15"
   risque: eleve
-  critere_acceptation: "Requête juste après révocation refusée"
+  critere_acceptation: "Requête juste après révocation de la session refusée par la base (phase 3) ; déconnexion côté application en phase 4"
   responsable_validation: "Auditeur sécurité indépendant"
-  phase: 4
-  statut_impl: planifie
-  preuves: []
+  phase: 3
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261215000100_socle.sql]
   resultat: non_teste
   date: null
   version_app: null
@@ -172,6 +172,34 @@
   phase: 2
   statut_impl: implemente
   preuves: [src/lib/supabase/proxy-session.ts, src/lib/supabase/server.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-013
+  exigence: "Aucune suppression physique d'un dossier ou d'une donnée médicale : archivage logique, corrections versionnées"
+  source: "Cahier des charges (règles de sécurité)"
+  risque: critique
+  critere_acceptation: "Aucune politique ni privilège DELETE hors brouillons ; version précédente conservée à chaque modification"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 3
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261215000900_privileges.sql, supabase/migrations/20261215000300_clinique.sql]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-014
+  exigence: "Aucune élévation de privilèges : rôles, auteur, établissement et patient d'une ligne imposés par la base"
+  source: "Cahier des charges §15 (TST-SEC-09)"
+  risque: critique
+  critere_acceptation: "Auto-attribution de rôle, usurpation de created_by, changement de facility_id ou de patient refusés"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 3
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261215000100_socle.sql, supabase/migrations/20261215000200_patients.sql]
   resultat: non_teste
   date: null
   version_app: null
@@ -255,8 +283,8 @@
   critere_acceptation: "sha256 vérifié ; modification refusée après validation"
   responsable_validation: "Pédiatre / néonatologiste"
   phase: 3
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261215000500_croissance.sql]
   resultat: non_teste
   date: null
   version_app: null

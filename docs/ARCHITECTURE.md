@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.2 (phase 2). Ce document résume l'architecture validée ; le détail (schéma
+Version 0.3 (phase 3). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -40,7 +40,7 @@ src/
 tests/              # unit/ (Vitest), e2e/ (Playwright)
 scripts/            # traçabilité, analyse du bundle client
 docs/               # architecture, validation, juridique (projets)
-supabase/           # migrations, seed fictif, tests pgTAP (phase 3)
+supabase/           # migrations, seed fictif, tests pgTAP et matrice RLS
 ```
 
 ## Décisions d'architecture
@@ -88,6 +88,40 @@ options obligatoires.
 chaque environnement. Hors production, tout client Supabase refuse de se connecter à
 ce projet ; en production, il refuse tout autre projet. Le client `service_role` est
 limité à trois usages déclarés (rappels, invitations, import des référentiels).
+
+### ADR-006 — Autorisations dans la base (phase 3)
+
+- Toute table du schéma `public` a la RLS **activée et forcée**. `anon` n'a aucun privilège ; `authenticated` n'a que
+  les privilèges nécessaires (aucun `DELETE` sauf ses brouillons, aucun `TRUNCATE`).
+- Les politiques s'appuient sur des fonctions du schéma `private` (non exposé par l'API). Elles renvoient la **liste des
+  établissements** où l'utilisateur a tel rôle, appelée une seule fois par requête :
+  `facility_id = any ((select private.clinical_reader_facilities())::uuid[])`.
+- Chaque fonction vérifie d'abord que la **session du jeton existe encore** (`auth.sessions`) et que le compte est actif :
+  une révocation coupe l'accès à la requête suivante, sans attendre l'expiration du jeton.
+- Le rôle **administrateur n'est retenu qu'en MFA (aal2)** et ne donne pas accès au contenu clinique.
+- Auteur, dates, établissement, numéro de dossier, valeur normalisée d'une mesure et chemin d'un document sont
+  **imposés par des déclencheurs** : le client ne peut pas les forcer.
+- `forbid_column_change` fige le rattachement d'une ligne (patient, établissement) après création.
+
+### ADR-007 — Journal d'audit chaîné et historique des versions
+
+- `audit_logs` : ajout seul (déclencheurs `UPDATE`/`DELETE`/`TRUNCATE` qui refusent, même au propriétaire), noms de
+  champs uniquement, contexte limité à une liste blanche de clés, chaînage `row_hash = sha256(prev_hash | contenu)`.
+  `private.verify_audit_chain()` signale la première entrée altérée.
+- Un verrou consultatif sérialise l'écriture dans le journal : c'est le prix d'une chaîne unique. Le débit sera mesuré
+  en préproduction.
+- Le contenu avant modification est conservé dans `record_versions`, protégé par la même RLS que la donnée.
+- Lectures, exports et impressions passent par `public.log_access()` (seule fonction `security definer` exposée).
+
+### ADR-008 — Tests de base de données sur une base jetable
+
+- `scripts/db-test.sh` crée une base Postgres locale, charge une **simulation minimale de Supabase**
+  (`supabase/tests/support/supabase-stub.sql` : rôles, `auth.uid()`, `auth.jwt()`, `auth.sessions`, `storage`, et les
+  privilèges par défaut larges de Supabase), applique les migrations puis exécute pgTAP.
+- La matrice RLS attendue est décrite **une seule fois** (`supabase/tests/rls/matrix.ts`) ; le test pgTAP et le document
+  `docs/securite/matrice-rls.md` en sont générés. Une table absente de la matrice fait échouer la CI.
+- Limite : la simulation n'est pas Supabase. Les tests seront rejoués sur le projet de développement dès qu'il sera
+  joignable (voir `docs/validation/risques-acceptes.md`).
 
 ## Environnements
 

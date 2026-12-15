@@ -32,6 +32,32 @@ jobs:
       - name: Dépendances (vulnérabilités élevées ou critiques)
         run: npm audit --audit-level=high --omit=dev
 
+  base-de-donnees:
+    name: Migrations, RLS et tests pgTAP
+    runs-on: ubuntu-24.04
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Matrice RLS générée à jour
+        run: npm run rls:matrix:check
+      - name: Postgres 16 et pgTAP (base jetable)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-16-pgtap libtap-parser-sourcehandler-pgtap-perl
+          sudo pg_ctlcluster 16 main start
+          sudo -u postgres psql -c "alter user postgres password 'postgres'"
+      - name: Migrations, seed fictif et tests pgTAP
+        run: npm run db:test
+
   build-e2e:
     name: Build, secrets du bundle et tests de bout en bout
     runs-on: ubuntu-latest

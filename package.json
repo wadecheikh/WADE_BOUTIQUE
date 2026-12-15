@@ -16,7 +16,10 @@
     "traceability:check": "tsx scripts/traceability.ts --check",
     "check:bundle": "node scripts/check-client-bundle.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:test": "bash scripts/db-test.sh --seed",
+    "rls:matrix": "tsx scripts/rls-matrix.ts",
+    "rls:matrix:check": "tsx scripts/rls-matrix.ts --check"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.20",
