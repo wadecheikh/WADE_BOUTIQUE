@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.3 (phase 3). Ce document résume l'architecture validée ; le détail (schéma
+Version 0.3b (phase 3b). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -122,6 +122,23 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
   `docs/securite/matrice-rls.md` en sont générés. Une table absente de la matrice fait échouer la CI.
 - Limite : la simulation n'est pas Supabase. Les tests seront rejoués sur le projet de développement dès qu'il sera
   joignable (voir `docs/validation/risques-acceptes.md`).
+
+### ADR-009 — Référentiels de croissance : import contrôlé et moteur sans valeur embarquée (phase 3b)
+
+- Les valeurs de référence ne figurent **jamais** dans le code : elles viennent des fichiers
+  numériques officiels (OMS, INTERGROWTH-21st), importés par des scripts d'administration
+  (`scripts/growth/`) exécutés hors de l'application et du build.
+- Chaîne : fichier original haché et archivé (bucket privé `reference-sources`) → schéma
+  `reference_staging` non exposé → publication « en attente » inactive → 6 contrôles
+  enregistrés (`growth_reference_validations`, ajout seul) → activation, refusée par la base
+  tant qu'un contrôle manque. Toute correction crée une nouvelle version.
+- Moteur pur (`src/lib/growth/`) : LMS (restreinte OMS au-delà de ±3 pour les indicateurs
+  pondéraux), lignes z/centiles sans extrapolation, conversions, âges ; chaque résultat porte
+  référentiel, version et version du moteur. Le choix du référentiel se fait uniquement par
+  les règles validées stockées en base.
+- La conformité aux outils officiels n'est pas affirmée par les tests unitaires : elle est
+  établie par `growth:reference-compare` sur les sorties de WHO Anthro, AnthroPlus et des
+  calculateurs INTERGROWTH-21st, puis validée par écrit (RA-11 à RA-14).
 
 ## Environnements
 

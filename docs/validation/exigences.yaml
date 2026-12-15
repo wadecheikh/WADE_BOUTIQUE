@@ -1,4 +1,4 @@
-# Registre des exigences — version 0.3 (phase 3)
+# Registre des exigences — version 0.3b (phase 3b, référentiels de croissance)
 #
 # Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
 # responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
@@ -227,8 +227,8 @@
   critere_acceptation: "100 % des cas de référence identiques au jour près"
   responsable_validation: "Pédiatre / néonatologiste"
   phase: 7
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves: [src/lib/growth/age.ts, tests/unit/growth/engine.test.ts]
   resultat: non_teste
   date: null
   version_app: null
@@ -241,8 +241,8 @@
   critere_acceptation: "100 % des cas de référence identiques au jour près"
   responsable_validation: "Pédiatre / néonatologiste"
   phase: 7
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves: [src/lib/growth/age.ts, tests/unit/growth/engine.test.ts]
   resultat: non_teste
   date: null
   version_app: null
@@ -255,8 +255,9 @@
   critere_acceptation: "Écart ≤ tolérance fixée par le pédiatre référent sur les jeux de référence"
   responsable_validation: "Pédiatre / néonatologiste"
   phase: 8
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves:
+    [src/lib/growth/lms.ts, src/lib/growth/normal.ts, src/lib/growth/interpolation.ts, tests/unit/growth/engine.test.ts]
   resultat: non_teste
   date: null
   version_app: null
@@ -269,8 +270,8 @@
   critere_acceptation: "Tests de bornes 168/230/231/300 j, 60/61 mois ; rupture de courbe affichée à chaque changement"
   responsable_validation: "Pédiatre / néonatologiste"
   phase: 8
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves: [src/lib/growth/rules.ts, src/lib/growth/compute.ts, tests/unit/growth/engine.test.ts]
   resultat: non_teste
   date: null
   version_app: null
@@ -284,7 +285,61 @@
   responsable_validation: "Pédiatre / néonatologiste"
   phase: 3
   statut_impl: implemente
-  preuves: [supabase/migrations/20261215000500_croissance.sql]
+  preuves:
+    [
+      supabase/migrations/20261215000500_croissance.sql,
+      supabase/migrations/20261216000100_referentiels_import.sql,
+      supabase/tests/pgtap/070_import_referentiels.test.sql,
+    ]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CALC-007
+  exigence: "Import des référentiels officiels : fichier numérique original conservé et haché (SHA-256), source/version/licence/importateur tracés, contrôles de structure, staging, publication en attente, activation refusée sans les 6 contrôles ; aucune dépendance à un site externe en fonctionnement"
+  source: "Demande « Import des références officielles de croissance »"
+  risque: critique
+  critere_acceptation: "Rapport d'import réussi ; empreinte vérifiée ; tests automatisés verts ; comparaison outil officiel conforme ; validation clinique écrite ; droits d'utilisation vérifiés"
+  responsable_validation: "Pédiatre / néonatologiste ; référent juridique (licence)"
+  phase: 3b
+  statut_impl: implemente
+  preuves:
+    [
+      supabase/migrations/20261216000100_referentiels_import.sql,
+      supabase/tests/pgtap/070_import_referentiels.test.sql,
+      scripts/growth/lib/pipeline.ts,
+      tests/unit/growth/import-pipeline.test.ts,
+      docs/exploitation/import-referentiels.md,
+    ]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CALC-008
+  exigence: "Chaque z-score ou percentile enregistre reference_set_id et reference_version ; la source et la version sont affichées sur chaque graphique et export"
+  source: "Demande « Import des références officielles de croissance »"
+  risque: critique
+  critere_acceptation: "Aucun résultat calculé sans référentiel validé ; attribution présente sur 100 % des graphiques et exports (vérifiée en phase 8)"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 8
+  statut_impl: implemente
+  preuves: [src/lib/growth/compute.ts, src/lib/growth/attribution.ts, tests/unit/growth/engine.test.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CALC-009
+  exigence: "Comparaison avec WHO Anthro (< 5 ans), WHO AnthroPlus (5–19 ans) et les calculateurs INTERGROWTH-21st : filles et garçons, bornes, âges intermédiaires, âge exact en jours, semaines + jours, z négatifs/nuls/positifs, valeurs proches de −3/−2/0/+2/+3, extrêmes, conversions g/kg et mm/cm, âge chronologique/corrigé, transition entre référentiels"
+  source: "Demande « Import des références officielles de croissance »"
+  risque: critique
+  critere_acceptation: "Rapport growth:reference-compare CONFORME (0 cas manquant, 0 écart) avec la tolérance fixée par le pédiatre référent"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 3b
+  statut_impl: implemente
+  preuves: [scripts/growth/lib/reference-cases.ts, tests/unit/growth/reference-cases.test.ts]
   resultat: non_teste
   date: null
   version_app: null

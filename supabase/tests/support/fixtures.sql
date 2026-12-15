@@ -177,7 +177,15 @@ insert into public.growth_reference_values (series_id, x_value, l_value, m_value
 values (tests.uid('gseries'), 0, 1, 1, 1);
 insert into public.growth_reference_rules (id, context, age_basis, reference_set_code, reference_version)
 values (tests.uid('grule'), 'postnatal', 'chronological_age', 'FICTIF_TEST', '0');
+insert into public.growth_reference_sources (id, series_id, original_name, sha256, storage_path, import_report_sha256)
+values (tests.uid('gsource'), tests.uid('gseries'), 'fichier-fictif.csv', repeat('c', 64), 'fictif/fichier-fictif.csv', repeat('d', 64));
+insert into public.growth_reference_sets (id, code, name, publisher, version, population, reference_type, source_url, file_sha256)
+values (tests.uid('gset_ctrl'), 'FICTIF_CONTROLE', 'Référentiel fictif contrôlé', 'Aucun', '0', 'fictive', 'test', 'https://exemple.invalid', repeat('b', 64));
+insert into public.growth_reference_validations (id, reference_set_id, gate, outcome, evidence, decided_on, recorded_by)
+values (tests.uid('gvalid'), tests.uid('gset_ctrl'), 'import_report', 'passed', 'Rapport d''import fictif sans erreur', current_date, tests.uid('u_fixture'));
 insert into tests.fx values
+  ('growth_reference_sources', 'G', tests.uid('gsource')::text),
+  ('growth_reference_validations', 'G', tests.uid('gvalid')::text),
   ('growth_reference_sets', 'G', tests.uid('gset')::text),
   ('growth_reference_series', 'G', tests.uid('gseries')::text),
   ('growth_reference_values', 'G', (select min(id)::text from public.growth_reference_values)),

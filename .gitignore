@@ -44,3 +44,8 @@ next-env.d.ts
 # tests
 /playwright-report/
 /test-results/
+
+# référentiels de croissance : fichiers officiels et rapports locaux (jamais versionnés)
+/referentiels-sources/
+*.cas.csv
+*.comparaison_*

@@ -1,0 +1,75 @@
+-- Import des référentiels : staging figé, publication fidèle, 6 contrôles.
+-- REQ-CALC-006 · REQ-CALC-007
+begin;
+\ir ../support/fixtures.sql
+select plan(16);
+
+-- Lot et fichier FICTIFS (valeurs sans signification clinique).
+insert into reference_staging.import_batches (id, family, set_code, set_version, name, publisher, population, reference_type,
+  source_url, importer_user_id, importer_label)
+values (tests.uid('batch'), 'who-0-5', 'who-0-5@test-1', 'test-1', 'Lot fictif', 'Test', 'fictive', 'standard',
+  'https://www.who.int/tools/child-growth-standards/standards', tests.uid('u_fixture'), 'Importateur fictif');
+insert into reference_staging.import_files (id, batch_id, original_name, extension, sha256, size_bytes, storage_path, indicator, sex,
+  age_basis, age_unit, measurement_unit, min_x, max_x, row_count, report, report_sha256)
+values (tests.uid('file'), tests.uid('batch'), 'fictif.csv', 'csv', repeat('1', 64), 100, 'who-0-5/test-1/fictif.csv',
+  'indicateur_fictif', 'female', 'chronological_age', 'day', 'g', 0, 2, 3, '{}', repeat('2', 64));
+insert into reference_staging.staged_values (file_id, row_number, x_value, l_value, m_value, s_value, source_row)
+values (tests.uid('file'), 2, 0, 1, 10, 0.1, 'ligne 2'),
+       (tests.uid('file'), 3, 1, 1, 11, 0.1, 'ligne 3'),
+       (tests.uid('file'), 4, 2, 1, 12, 0.1, 'ligne 4');
+
+select throws_ok($$ insert into reference_staging.import_batches (family, set_code, set_version, name, publisher, population, reference_type,
+                    source_url, importer_user_id, importer_label)
+                    values ('who-0-5', 'who-0-5@x', 'x', 'x', 'x', 'x', 'x', 'https://exemple.invalid/x', tests.uid('u_fixture'), 'x') $$,
+  '23514', null, 'source limitée aux sites officiels OMS et INTERGROWTH-21st');
+select throws_ok($$ update reference_staging.staged_values set m_value = 9 where file_id = tests.uid('file') $$,
+  '42501', null, 'une valeur importée n''est jamais modifiée');
+select throws_ok($$ insert into reference_staging.staged_values (file_id, row_number, x_value, source_row) values (tests.uid('file'), 5, 2, 'doublon') $$,
+  '23505', null, 'doublon de x refusé');
+
+select lives_ok($$ select reference_staging.publish_batch(tests.uid('batch')) $$, 'publication du lot');
+select is((select status from reference_staging.import_batches where id = tests.uid('batch')), 'published', 'lot marqué publié');
+select is((select validation_status || '/' || is_active from public.growth_reference_sets where code = 'who-0-5@test-1'), 'pending/false',
+  'référentiel publié à l''état pending, inactif');
+select is((select count(*)::int from public.growth_reference_values v join public.growth_reference_series r on r.id = v.series_id
+           join public.growth_reference_sets s on s.id = r.reference_set_id where s.code = 'who-0-5@test-1'), 3, 'toutes les lignes copiées');
+select results_eq(
+  $$ select v.x_value, v.l_value, v.m_value, v.s_value from public.growth_reference_values v
+     join public.growth_reference_series r on r.id = v.series_id join public.growth_reference_sets s on s.id = r.reference_set_id
+     where s.code = 'who-0-5@test-1' order by v.x_value $$,
+  $$ select x_value, l_value, m_value, s_value from reference_staging.staged_values where file_id = tests.uid('file') order by x_value $$,
+  'valeurs copiées sans aucune modification');
+select is((select sha256 from public.growth_reference_sources s join public.growth_reference_series r on r.id = s.series_id
+           join public.growth_reference_sets g on g.id = r.reference_set_id where g.code = 'who-0-5@test-1'), repeat('1', 64),
+  'empreinte du fichier source conservée');
+select throws_ok($$ select reference_staging.publish_batch(tests.uid('batch')) $$, 'P0001', null, 'publication idempotente : un lot publié n''est pas republié');
+select throws_ok($$ insert into reference_staging.import_files (batch_id, original_name, extension, sha256, size_bytes, storage_path, indicator, sex,
+                    age_basis, age_unit, measurement_unit, min_x, max_x, row_count, report, report_sha256)
+                    values (tests.uid('batch'), 'x.csv', 'csv', repeat('3', 64), 1, 'x', 'autre', 'male', 'a', 'day', 'g', 0, 1, 1, '{}', repeat('4', 64)) $$,
+  '42501', null, 'lot publié figé');
+
+-- Contrôles : validation impossible tant qu'un contrôle manque ou échoue.
+select is(array_length(private.growth_reference_missing_gates((select id from public.growth_reference_sets where code = 'who-0-5@test-1')), 1), 6,
+  '6 contrôles manquants après publication');
+select throws_ok($$ insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, decided_on, recorded_by)
+                    values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'clinical_validation', 'passed',
+                            'Validation sans nom ni pièce', current_date, tests.uid('u_fixture')) $$,
+  '23514', null, 'validation clinique sans nom, fonction et pièce signée refusée');
+insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, evidence_sha256, approver_name, approver_function, decided_on, recorded_by)
+select (select id from public.growth_reference_sets where code = 'who-0-5@test-1'), g, 'passed', 'Pièce fictive ' || g, repeat('e', 64),
+       'Validateur fictif', 'Fonction fictive', current_date, tests.uid('u_fixture')
+from unnest(enum_range(null::public.growth_reference_gate)) g;
+insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, decided_on, recorded_by)
+values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'automated_tests', 'failed', 'Nouvelle exécution en échec', current_date, tests.uid('u_fixture'));
+select throws_ok($$ update public.growth_reference_sets set validation_status = 'clinically_validated' where code = 'who-0-5@test-1' $$,
+  '42501', null, 'le dernier résultat d''un contrôle fait foi (échec après réussite)');
+insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, decided_on, recorded_by)
+values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'automated_tests', 'passed', 'Nouvelle exécution réussie', current_date, tests.uid('u_fixture'));
+select lives_ok($$ update public.growth_reference_sets set validation_status = 'clinically_validated', is_active = true where code = 'who-0-5@test-1' $$,
+  'validation et activation possibles quand les 6 contrôles sont réussis');
+select throws_ok($$ update public.growth_reference_values set m_value = 1 where series_id in (
+                    select r.id from public.growth_reference_series r join public.growth_reference_sets s on s.id = r.reference_set_id where s.code = 'who-0-5@test-1') $$,
+  '42501', null, 'référence validée : valeurs figées');
+
+select * from finish();
+rollback;

@@ -94,6 +94,8 @@ Règles transversales :
 | `growth_reference_sets` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
 | `growth_reference_series` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
 | `growth_reference_values` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
+| `growth_reference_sources` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales. Fichier officiel d'origine et empreinte ; ajout seul. |
+| `growth_reference_validations` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales. Les 6 contrôles avant validation ; ajout seul, écrits par les scripts d'import. |
 | `growth_reference_rules` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
 
 ### Audit

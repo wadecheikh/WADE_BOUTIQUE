@@ -217,6 +217,18 @@ export const TABLES: Record<string, TableSpec> = {
     insertOverrides: { x_value: 1 },
     updateColumn: "x_value",
   },
+  growth_reference_sources: {
+    family: "Référentiels de croissance",
+    scopes: ["G"],
+    allowed: { select: ACTIVE_SESSIONS, insert: none, update: none, delete: none },
+    note: "Fichier officiel d'origine et empreinte ; ajout seul.",
+  },
+  growth_reference_validations: {
+    family: "Référentiels de croissance",
+    scopes: ["G"],
+    allowed: { select: ACTIVE_SESSIONS, insert: none, update: none, delete: none },
+    note: "Les 6 contrôles avant validation ; ajout seul, écrits par les scripts d'import.",
+  },
   growth_reference_rules: {
     family: "Référentiels de croissance",
     scopes: ["G"],
