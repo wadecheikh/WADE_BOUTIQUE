@@ -1,0 +1,94 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Menu, Stethoscope } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { APP_NAME } from "@/config/app";
+import { MAIN_NAV } from "@/config/navigation";
+import { cn } from "@/lib/utils";
+
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Navigation principale" className="flex flex-col gap-1">
+      {MAIN_NAV.map(({ href, label, icon: Icon }) => {
+        const active = pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <Link
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
+              "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+              active
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Brand() {
+  return (
+    <Link href="/tableau-de-bord" className="flex items-center gap-2 font-semibold">
+      <Stethoscope className="text-primary size-5" aria-hidden="true" />
+      <span>{APP_NAME}</span>
+    </Link>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="flex min-h-dvh flex-1">
+      <a
+        href="#contenu"
+        className="focus:bg-background sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-1/2 focus:z-50 focus:-translate-x-1/2 focus:rounded-md focus:px-3 focus:py-2 focus:shadow"
+      >
+        Aller au contenu
+      </a>
+
+      <aside className="bg-muted/30 hidden w-64 shrink-0 border-r p-4 lg:flex lg:flex-col lg:gap-6">
+        <Brand />
+        <NavLinks />
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center gap-3 border-b px-4 lg:hidden">
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Ouvrir le menu">
+                <Menu className="size-5" aria-hidden="true" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 p-4">
+              <SheetHeader className="p-0 pb-4">
+                <SheetTitle>
+                  <Brand />
+                </SheetTitle>
+              </SheetHeader>
+              <NavLinks onNavigate={() => setOpen(false)} />
+            </SheetContent>
+          </Sheet>
+          <Brand />
+        </header>
+
+        <main id="contenu" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6 lg:p-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

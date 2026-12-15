@@ -1,0 +1,30 @@
+# Matrice de traçabilité
+
+> Fichier généré par `npm run traceability`. Ne pas modifier à la main.
+
+| Exigence | Risque | Phase | Statut | Tests | Résultat |
+|---|---|---|---|---|---|
+| REQ-SEC-001 | critique | 1 | implemente | tests/unit/security/secret-boundary.test.ts | non_teste |
+| REQ-SEC-002 | critique | 3 | planifie | — | non_teste |
+| REQ-SEC-003 | eleve | 1 | implemente | tests/e2e/shell.spec.ts<br>tests/unit/security/csp.test.ts | non_teste |
+| REQ-SEC-004 | eleve | 1 | implemente | tests/unit/security/logger.test.ts | non_teste |
+| REQ-SEC-005 | moyen | 1 | implemente | tests/unit/security/mask.test.ts | non_teste |
+| REQ-SEC-006 | moyen | 1 | implemente | tests/unit/config/env.test.ts | non_teste |
+| REQ-SEC-007 | eleve | 4 | planifie | — | non_teste |
+| REQ-SEC-008 | critique | 3 | planifie | — | non_teste |
+| REQ-SEC-009 | eleve | 4 | planifie | — | non_teste |
+| REQ-SEC-010 | eleve | 5 | planifie | — | non_teste |
+| REQ-CALC-001 | eleve | 6 | planifie | — | non_teste |
+| REQ-CALC-002 | eleve | 7 | planifie | — | non_teste |
+| REQ-CALC-003 | eleve | 7 | planifie | — | non_teste |
+| REQ-CALC-004 | critique | 8 | planifie | — | non_teste |
+| REQ-CALC-005 | critique | 8 | planifie | — | non_teste |
+| REQ-CALC-006 | critique | 3 | planifie | — | non_teste |
+| REQ-NOT-001 | critique | 10a | planifie | — | non_teste |
+| REQ-NOT-002 | critique | 10a | planifie | — | non_teste |
+| REQ-NOT-003 | eleve | 10a | planifie | — | non_teste |
+| REQ-NOT-004 | critique | 10a | planifie | — | non_teste |
+| REQ-JUR-001 | moyen | 5 | planifie | — | non_teste |
+| REQ-JUR-002 | eleve | 11b | planifie | — | non_teste |
+| REQ-JUR-010 | moyen | 1 | implemente | tests/unit/compliance/vocabulary.test.ts | non_teste |
+| REQ-UX-001 | moyen | 1 | implemente | tests/e2e/shell.spec.ts | non_teste |

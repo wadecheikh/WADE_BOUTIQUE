@@ -1,0 +1,350 @@
+# Registre des exigences — version 0.1 (phase 1)
+#
+# Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
+# responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
+# (non_teste|conforme|non_conforme|accepte_avec_reserve), date, version_app, approbation.
+#
+# « resultat », « date » et « approbation » ne sont renseignés que par le responsable de
+# validation, après examen des preuves. Les tests automatisés ne valent pas validation.
+# La matrice docs/validation/matrice-tracabilite.md est générée par `npm run traceability`.
+
+# --- Sécurité -----------------------------------------------------------------
+- id: REQ-SEC-001
+  exigence: "Aucun secret (clé service_role, clés fournisseurs, CRON_SECRET) dans le code exécuté côté client"
+  source: "Cahier des charges §11, §13"
+  risque: critique
+  critere_acceptation: "Analyse du bundle client sans occurrence ; gitleaks sans constat"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 1
+  statut_impl: implemente
+  preuves: [scripts/check-client-bundle.mjs, .github/workflows/ci.yml]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-002
+  exigence: "Row Level Security active sur toutes les tables ; aucun accès croisé entre établissements"
+  source: "Cahier des charges §2, §12, §13, §15"
+  risque: critique
+  critere_acceptation: "Matrice pgTAP complète (rôle × table × opération × établissement) sans échec"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 3
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-003
+  exigence: "En-têtes de sécurité et Content-Security-Policy à nonce : scripts uniquement par nonce, pas d'intégration en cadre"
+  source: "Cahier des charges §13 ; OWASP ASVS V14"
+  risque: eleve
+  critere_acceptation: "Tests unitaires et E2E verts ; aucune violation de CSP en navigation"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 1
+  statut_impl: implemente
+  preuves: [src/lib/security/csp.ts, src/proxy.ts, next.config.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-004
+  exigence: "Journaux techniques limités à une liste blanche de champs ; aucune donnée clinique, coordonnée, jeton ou secret"
+  source: "Cahier des charges §13"
+  risque: eleve
+  critere_acceptation: "Tests de filtrage (dont tests de propriété) verts"
+  responsable_validation: "Responsable de la protection des données"
+  phase: 1
+  statut_impl: implemente
+  preuves: [src/lib/security/logger.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-005
+  exigence: "Masquage des téléphones et e-mails dans les listes et les journaux"
+  source: "Cahier des charges §4, §13"
+  risque: moyen
+  critere_acceptation: "Seuls l'indicatif, l'opérateur et les 2 derniers chiffres sont visibles"
+  responsable_validation: "Responsable de la protection des données"
+  phase: 1
+  statut_impl: implemente
+  preuves: [src/lib/security/mask.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-006
+  exigence: "Variables d'environnement validées au démarrage, sans jamais afficher leur valeur"
+  source: "Cahier des charges §11"
+  risque: moyen
+  critere_acceptation: "Message d'erreur limité au nom de la variable"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 1
+  statut_impl: implemente
+  preuves: [src/lib/env.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-007
+  exigence: "MFA obligatoire pour les administrateurs (aal2 exigé par les politiques d'administration)"
+  source: "Cahier des charges §13"
+  risque: eleve
+  critere_acceptation: "Toute action d'administration en aal1 est refusée"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 4
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-008
+  exigence: "Journal d'audit en ajout seul, chaîné, sans valeurs cliniques ; non modifiable par un utilisateur"
+  source: "Cahier des charges §13"
+  risque: critique
+  critere_acceptation: "UPDATE/DELETE refusés même au propriétaire ; vérification de chaîne sans rupture"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 3
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-009
+  exigence: "Session révoquée : accès refusé immédiatement aux données médicales"
+  source: "Cahier des charges §13, §15"
+  risque: eleve
+  critere_acceptation: "Requête juste après révocation refusée"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 4
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-010
+  exigence: "Aucune donnée personnelle dans les URL (recherches en POST)"
+  source: "Modèle de menaces M-05"
+  risque: eleve
+  critere_acceptation: "Aucun nom ni téléphone dans une URL de l'application"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 5
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+# --- Calculs cliniques ------------------------------------------------------------
+- id: REQ-CALC-001
+  exigence: "Catégories de poids de naissance selon des seuils configurables (2500/1500/1000 g par défaut), présentées comme une règle de classification"
+  source: "Cahier des charges §5-E"
+  risque: eleve
+  critere_acceptation: "Jeux de référence validés par le pédiatre ; aucun libellé diagnostique"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 6
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CALC-002
+  exigence: "Âge chronologique calculé depuis la date et l'heure de naissance"
+  source: "Cahier des charges §5-A, §7"
+  risque: eleve
+  critere_acceptation: "100 % des cas de référence identiques au jour près"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 7
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CALC-003
+  exigence: "Âge corrigé = âge chronologique − (40 SA − terme) si terme < 37 SA, jusqu'à un âge configurable"
+  source: "Cahier des charges §7 ; convention à confirmer en session V0"
+  risque: eleve
+  critere_acceptation: "100 % des cas de référence identiques au jour près"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 7
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CALC-004
+  exigence: "Z-scores et percentiles conformes aux outils officiels OMS / INTERGROWTH-21st dans la tolérance validée"
+  source: "Cahier des charges §9, §13"
+  risque: critique
+  critere_acceptation: "Écart ≤ tolérance fixée par le pédiatre référent sur les jeux de référence"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 8
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CALC-005
+  exigence: "Choix du référentiel par règles validées ; référence et version enregistrées avec chaque résultat ; aucun changement silencieux"
+  source: "Règles de référence fournies par le porteur du projet"
+  risque: critique
+  critere_acceptation: "Tests de bornes 168/230/231/300 j, 60/61 mois ; rupture de courbe affichée à chaque changement"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 8
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CALC-006
+  exigence: "Référentiels de croissance importés depuis les fichiers officiels, immuables après validation"
+  source: "Cahier des charges §9 ; schéma growth_reference_*"
+  risque: critique
+  critere_acceptation: "sha256 vérifié ; modification refusée après validation"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 3
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+# --- Notifications ----------------------------------------------------------------
+- id: REQ-NOT-001
+  exigence: "Aucun envoi sans consentement valide pour le canal ; retrait appliqué immédiatement"
+  source: "Cahier des charges §11 (consentement)"
+  risque: critique
+  critere_acceptation: "TST-NOT-03, 04, 05 verts"
+  responsable_validation: "Responsable de la protection des données"
+  phase: 10a
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-NOT-002
+  exigence: "Aucune donnée clinique, nom complet ou numéro de dossier dans une notification externe"
+  source: "Cahier des charges §11"
+  risque: critique
+  critere_acceptation: "TST-NOT-13 vert (dont tests de propriété)"
+  responsable_validation: "Responsable de la protection des données"
+  phase: 10a
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-NOT-003
+  exigence: "Idempotence : aucun doublon d'envoi, y compris en exécutions simultanées"
+  source: "Cahier des charges §11 (moteur)"
+  risque: eleve
+  critere_acceptation: "TST-NOT-02 vert"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 10a
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-NOT-004
+  exigence: "Envoi impossible au mauvais destinataire (destinataire relu au moment de l'envoi)"
+  source: "Cahier des charges §15"
+  risque: critique
+  critere_acceptation: "TST-NOT-14 vert"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 10a
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+# --- Juridique et gouvernance ----------------------------------------------------
+- id: REQ-JUR-001
+  exigence: "Version de la notice d'information remise au responsable enregistrée et affichée"
+  source: "Cahier des charges §14, §15"
+  risque: moyen
+  critere_acceptation: "TST-JUR-01 vert"
+  responsable_validation: "Responsable de la protection des données"
+  phase: 5
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-JUR-002
+  exigence: "Activation d'un établissement en production impossible sans les 9 validations approuvées et non expirées"
+  source: "Cahier des charges §14"
+  risque: eleve
+  critere_acceptation: "TST-JUR-09 vert"
+  responsable_validation: "Direction de l'établissement"
+  phase: 11b
+  statut_impl: planifie
+  preuves: []
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-JUR-010
+  exigence: "L'interface n'affirme jamais une conformité juridique ou une certification"
+  source: "Cahier des charges §14"
+  risque: moyen
+  critere_acceptation: "Test de vocabulaire interdit vert"
+  responsable_validation: "Juriste"
+  phase: 1
+  statut_impl: implemente
+  preuves: [tests/unit/compliance/vocabulary.test.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+# --- Interface -----------------------------------------------------------------------
+- id: REQ-UX-001
+  exigence: "Interface en français, responsive (téléphone, tablette, ordinateur), utilisable au clavier"
+  source: "Cahier des charges (introduction), §15"
+  risque: moyen
+  critere_acceptation: "E2E desktop et mobile verts ; revue utilisateurs en session V1"
+  responsable_validation: "Représentant des utilisateurs"
+  phase: 1
+  statut_impl: implemente
+  preuves: [src/components/layout/app-shell.tsx, tests/e2e/shell.spec.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
