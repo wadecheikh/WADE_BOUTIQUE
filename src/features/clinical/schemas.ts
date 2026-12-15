@@ -295,6 +295,118 @@ export const hospitalizationSchema = z
     }
   });
 
+// -----------------------------------------------------------------------------
+// Suivi du faible poids de naissance et méthode kangourou (§6)
+// -----------------------------------------------------------------------------
+const requiredDate = z
+  .string()
+  .trim()
+  .refine((v) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  }, "Date invalide.");
+
+const uuidField = z.string().uuid("Identifiant invalide.");
+const FUTURE_TOLERANCE_MS = 5 * 60_000;
+
+/** Ouverture d'un suivi. `today` (AAAA-MM-JJ, UTC) et `now` sont fournis par le serveur. */
+export function startFollowupSchema(today: string, now: Date) {
+  return z
+    .object({
+      patientId,
+      kind: z.enum(Enums.lbw_followup_kind, "Choisissez le type de suivi."),
+      startedOn: requiredDate,
+      initialWeightG: optionalNumber({ positive: true, integer: true }),
+      weighedAt: optionalDateTime,
+      notes: optionalText(4000),
+      confirmUnusual: checkbox,
+    })
+    .superRefine((v, ctx) => {
+      if (v.startedOn > today) {
+        ctx.addIssue({ code: "custom", path: ["startedOn"], message: "La date ne peut pas être future." });
+      }
+      if (v.initialWeightG !== null && !v.weighedAt) {
+        ctx.addIssue({ code: "custom", path: ["weighedAt"], message: "Indiquez la date et l'heure de la pesée." });
+      }
+      if (v.weighedAt && v.initialWeightG === null) {
+        ctx.addIssue({ code: "custom", path: ["initialWeightG"], message: "Indiquez le poids ou effacez la date." });
+      }
+      if (v.weighedAt && Date.parse(v.weighedAt) > now.getTime() + FUTURE_TOLERANCE_MS) {
+        ctx.addIssue({ code: "custom", path: ["weighedAt"], message: "La date ne peut pas être future." });
+      }
+    });
+}
+
+/** Étape du suivi : observation kangourou, problème, conseil ou autre. */
+export function followupEventSchema(now: Date) {
+  return z
+    .object({
+      patientId,
+      followupId: uuidField,
+      occurredAt: requiredDateTime,
+      category: z.enum(Enums.lbw_event_category, "Choisissez le type d'étape."),
+      kmcStatus: optionalEnum(Enums.kmc_status),
+      kmcDailyHours: optionalNumber({ min: 0, max: 24, decimals: 2 }),
+      kmcPractitioner: optionalEnum(Enums.kmc_practitioner),
+      kmcPractitionerDetails: optionalText(200),
+      difficulties: optionalText(2000),
+      adviceGiven: optionalText(2000),
+      notes: optionalText(2000),
+    })
+    .superRefine((v, ctx) => {
+      if (Date.parse(v.occurredAt) > now.getTime() + FUTURE_TOLERANCE_MS) {
+        ctx.addIssue({ code: "custom", path: ["occurredAt"], message: "La date ne peut pas être future." });
+      }
+      const kmc = v.category === "observation_kangourou";
+      if (kmc && !v.kmcStatus) {
+        ctx.addIssue({ code: "custom", path: ["kmcStatus"], message: "Indiquez où en est la méthode kangourou." });
+      }
+      const started = kmc && v.kmcStatus !== null && v.kmcStatus !== "non_commencee";
+      if (!started && v.kmcDailyHours !== null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["kmcDailyHours"],
+          message: "Durée possible seulement si la méthode est pratiquée.",
+        });
+      }
+      if (!started && v.kmcPractitioner !== null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["kmcPractitioner"],
+          message: "Personne possible seulement si la méthode est pratiquée.",
+        });
+      }
+      if (v.kmcPractitionerDetails && v.kmcPractitioner === null) {
+        ctx.addIssue({ code: "custom", path: ["kmcPractitionerDetails"], message: "Choisissez d'abord la personne." });
+      }
+      if (!kmc && v.kmcStatus !== null) {
+        ctx.addIssue({ code: "custom", path: ["kmcStatus"], message: "Réservé aux observations kangourou." });
+      }
+    })
+    .transform(({ kmcDailyHours, ...v }) => ({
+      ...v,
+      kmcDailyMinutes: kmcDailyHours === null ? null : Math.round(kmcDailyHours * 60),
+    }));
+}
+
+/** Arrêt d'un suivi : date et motif obligatoires. */
+export function endFollowupSchema(today: string) {
+  return z
+    .object({
+      patientId,
+      followupId: uuidField,
+      endedOn: requiredDate,
+      endReason: z.enum(Enums.lbw_followup_end_reason, "Choisissez le motif d'arrêt."),
+      endReasonDetails: optionalText(1000),
+    })
+    .superRefine((v, ctx) => {
+      if (v.endedOn > today) {
+        ctx.addIssue({ code: "custom", path: ["endedOn"], message: "La date ne peut pas être future." });
+      }
+    });
+}
+
 /** Premier message d'erreur par champ (affiché sous chaque champ). */
 export function fieldErrorsOf(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

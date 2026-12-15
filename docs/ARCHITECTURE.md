@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.6 (phase 6). Ce document résume l'architecture validée ; le détail (schéma
+Version 0.7 (phase 6b). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -230,6 +230,25 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
 - **Signes de danger** : catalogue global repris de la liste du cahier des charges, complétable par
   l'établissement ; chaque évaluation (`record_danger_signs`) enregistre les signes évalués,
   présents ou absents, sans réponse présélectionnée.
+
+### ADR-013 — Suivi du faible poids de naissance et méthode kangourou (phase 6b)
+
+- **Tables existantes complétées** (migration `20261220000100`) : `lbw_followups` reçoit la pesée
+  initiale (`initial_measurement_id`), la date et le motif d'arrêt ; `lbw_followup_events` devient
+  typé (observation kangourou, problème, conseil, autre) avec statut de la méthode, durée
+  quotidienne estimée en minutes, personne qui la pratique, difficultés et conseils. RLS, audit,
+  historique des versions et interdiction de suppression sont hérités de la migration 0300.
+- **Pesée initiale** : `start_lbw_followup` (`SECURITY INVOKER`) l'enregistre dans `measurements`
+  (contexte `followup`) avec les mêmes règles de plausibilité que la naissance (`WBBLK`, `WBWRN`,
+  signalement), pour qu'elle alimente les futures courbes.
+- **Cohérence imposée par la base** : début du suivi entre la naissance et aujourd'hui ; un seul
+  suivi en cours par patient et par type ; étapes datées dans la période du suivi, jamais dans le
+  futur ; arrêt avec motif, non antérieur aux étapes enregistrées ; champs kangourou réservés aux
+  observations kangourou et impossibles si la méthode n'a pas commencé.
+- **Âge au début du suivi** calculé à l'affichage (chronologique et, si le terme est connu, corrigé
+  sur 40 SA) ; **frise chronologique** construite côté serveur (naissance, hospitalisations,
+  ouverture, étapes et arrêt des suivis) par une fonction pure testée.
+- Arrêter un suivi ne supprime rien ; la correction d'une date reste tracée dans `record_versions`.
 
 ## Environnements
 

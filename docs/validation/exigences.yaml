@@ -1,4 +1,4 @@
-# Registre des exigences — version 0.6 (phase 6, naissance)
+# Registre des exigences — version 0.7 (phase 6b, faible poids et méthode kangourou)
 #
 # Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
 # responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
@@ -310,6 +310,34 @@
   phase: 6
   statut_impl: implemente
   preuves: [supabase/migrations/20261219000100_naissance.sql, src/features/clinical/schemas.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CLI-004
+  exigence: "Suivi du faible poids de naissance : ouverture datée (un seul suivi en cours par type), âge au début du suivi (chronologique et corrigé), poids initial enregistré comme pesée soumise aux règles validées, problèmes survenus, date et motif d'arrêt, frise chronologique de toutes les étapes"
+  source: "Cahier des charges §6"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 110 et tests unitaires verts ; liste des motifs d'arrêt validée par le pédiatre référent"
+  responsable_validation: "Pédiatre référent"
+  phase: 6
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261220000100_kangourou.sql, src/features/clinical/lbw-timeline.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CLI-005
+  exigence: "Méthode kangourou : pour chaque observation, statut (non commencée, intermittente, continue), durée quotidienne estimée, personne qui la pratique, difficultés observées, conseils donnés, observations"
+  source: "Cahier des charges §6"
+  risque: moyen
+  critere_acceptation: "Tests pgTAP 110 et tests unitaires verts ; catégories validées par le pédiatre référent"
+  responsable_validation: "Pédiatre référent"
+  phase: 6
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261220000100_kangourou.sql, src/features/clinical/components/lbw-sections.tsx]
   resultat: non_teste
   date: null
   version_app: null

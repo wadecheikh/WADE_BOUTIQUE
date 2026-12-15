@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatAge, formatDate, RELATIONSHIP_LABELS, SEX_LABELS, STATUS_LABELS } from "@/features/patients/labels";
 import { formatPhone } from "@/features/patients/phone";
 import { classifyBirthWeight, CLASSIFICATION_NOTICE } from "@/features/clinical/birth-weight";
-import { formatGestationalAge } from "@/features/clinical/labels";
+import { formatGestationalAge, LBW_FOLLOWUP_KIND_LABELS } from "@/features/clinical/labels";
 import { logRecordAccess } from "@/features/patients/record-access";
 import { todayIso } from "@/features/patients/schemas";
 import { clinicalReaderFacilityIds } from "@/lib/auth/access";
@@ -165,6 +165,29 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           </Card>
         ) : null}
 
+        {showClinical ? (
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>
+                <h2>Faible poids et méthode kangourou</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <p className="text-sm">
+                {birth && birth.openFollowups.length > 0
+                  ? `Suivi en cours : ${birth.openFollowups.join(", ").toLowerCase()}.`
+                  : "Aucun suivi en cours."}
+              </p>
+              <Link
+                href={`/patients/${id}/kangourou`}
+                className="text-primary text-sm underline underline-offset-4 hover:no-underline"
+              >
+                Suivis, observations de la méthode kangourou et frise chronologique
+              </Link>
+            </CardContent>
+          </Card>
+        ) : null}
+
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>
@@ -227,7 +250,7 @@ async function loadBirthSummary(
   patientId: string,
   facilityId: string,
 ) {
-  const [delivery, weight, settings] = await Promise.all([
+  const [delivery, weight, settings, followups] = await Promise.all([
     supabase
       .from("deliveries")
       .select("gestational_age_weeks, gestational_age_days")
@@ -245,12 +268,14 @@ async function loadBirthSummary(
       .select("lbw_threshold_g, vlbw_threshold_g, elbw_threshold_g")
       .eq("facility_id", facilityId)
       .maybeSingle(),
+    supabase.from("lbw_followups").select("kind").eq("patient_id", patientId).is("ended_on", null),
   ]);
   const weightG = weight.data ? Number(weight.data.raw_value) : null;
   return {
     gaWeeks: delivery.data?.gestational_age_weeks ?? null,
     gaDays: delivery.data?.gestational_age_days ?? null,
     weightG,
+    openFollowups: (followups.data ?? []).map((f) => LBW_FOLLOWUP_KIND_LABELS[f.kind]),
     classification:
       weightG !== null && settings.data
         ? classifyBirthWeight(weightG, {

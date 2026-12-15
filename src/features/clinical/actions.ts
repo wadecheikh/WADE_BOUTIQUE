@@ -6,10 +6,13 @@ import { MEASUREMENT_LABELS } from "@/features/clinical/labels";
 import {
   birthMeasurementsSchema,
   deliverySchema,
+  endFollowupSchema,
   fieldErrorsOf,
+  followupEventSchema,
   hospitalizationSchema,
   parseDangerSigns,
   prenatalSchema,
+  startFollowupSchema,
 } from "@/features/clinical/schemas";
 import { clinicalWriterFacilityIds, physicianFacilityIds } from "@/lib/auth/access";
 import { requireStaff, type SignedInSnapshot } from "@/lib/auth/session";
@@ -57,6 +60,7 @@ function failure(event: string, userId: string, error: unknown): ClinicalState {
 function refresh(patientId: string) {
   revalidatePath(`/patients/${patientId}`);
   revalidatePath(`/patients/${patientId}/naissance`);
+  revalidatePath(`/patients/${patientId}/kangourou`);
 }
 
 // -----------------------------------------------------------------------------
@@ -234,4 +238,111 @@ export async function saveHospitalization(_prev: ClinicalState, formData: FormDa
   if (error) return failure("clinical.hospitalization_failed", ctx.snapshot.userId, error);
   refresh(v.patientId);
   return { info: v.hospitalizationId ? "Hospitalisation mise à jour." : "Hospitalisation enregistrée." };
+}
+
+// -----------------------------------------------------------------------------
+// Suivi du faible poids de naissance et méthode kangourou (§6)
+// -----------------------------------------------------------------------------
+export async function startLbwFollowup(_prev: ClinicalState, formData: FormData): Promise<ClinicalState> {
+  const now = new Date();
+  const parsed = startFollowupSchema(now.toISOString().slice(0, 10), now).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Vérifiez la saisie.", fieldErrors: fieldErrorsOf(parsed.error) };
+  const v = parsed.data;
+  const ctx = await writerContext(v.patientId);
+  if (!ctx.ok) return { error: ctx.error };
+  const { error } = await ctx.supabase.rpc("start_lbw_followup", {
+    p_patient_id: v.patientId,
+    p_kind: v.kind,
+    p_started_on: v.startedOn,
+    p_initial_weight_g: v.initialWeightG ?? undefined,
+    p_weighed_at: v.weighedAt ?? undefined,
+    p_notes: v.notes ?? undefined,
+    p_confirm_unusual: v.confirmUnusual,
+  });
+  if (error) {
+    const code = errorCode(error);
+    if (code === "WBBLK") {
+      return {
+        error: "Poids hors des limites fixées par l'établissement : vérifiez la saisie et l'unité (grammes).",
+        blocked: ["weight"],
+      };
+    }
+    if (code === "WBWRN") {
+      return {
+        error: "Poids inhabituel selon les règles de l'établissement. Vérifiez-le, puis confirmez pour l'enregistrer.",
+        unusual: ["weight"],
+      };
+    }
+    if (code === "23505") return { error: "Un suivi de ce type est déjà en cours pour ce patient." };
+    if (code === "23514") {
+      logger.warn({ event: "clinical.lbw_start_rejected", userId: ctx.snapshot.userId, errorCode: code });
+      return { error: "Dates incohérentes : le suivi et la pesée doivent être postérieurs à la naissance." };
+    }
+    return failure("clinical.lbw_start_failed", ctx.snapshot.userId, error);
+  }
+  refresh(v.patientId);
+  return { info: "Suivi ouvert." };
+}
+
+export async function addLbwFollowupEvent(_prev: ClinicalState, formData: FormData): Promise<ClinicalState> {
+  const parsed = followupEventSchema(new Date()).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Vérifiez la saisie.", fieldErrors: fieldErrorsOf(parsed.error) };
+  const v = parsed.data;
+  const ctx = await writerContext(v.patientId);
+  if (!ctx.ok) return { error: ctx.error };
+  const { error } = await ctx.supabase.from("lbw_followup_events").insert({
+    followup_id: v.followupId,
+    patient_id: v.patientId,
+    facility_id: ctx.facilityId,
+    occurred_at: v.occurredAt,
+    category: v.category,
+    event_type: v.category,
+    kmc_status: v.kmcStatus,
+    kmc_daily_minutes: v.kmcDailyMinutes,
+    kmc_practitioner: v.kmcPractitioner,
+    kmc_practitioner_details: v.kmcPractitionerDetails,
+    difficulties: v.difficulties,
+    advice_given: v.adviceGiven,
+    notes: v.notes,
+  });
+  if (error) {
+    if (errorCode(error) === "23514") {
+      logger.warn({ event: "clinical.lbw_event_rejected", userId: ctx.snapshot.userId, errorCode: "23514" });
+      return {
+        error: "Date hors de la période du suivi, ou informations incohérentes. Vérifiez la saisie.",
+        fieldErrors: { occurredAt: "Vérifiez la date." },
+      };
+    }
+    return failure("clinical.lbw_event_failed", ctx.snapshot.userId, error);
+  }
+  refresh(v.patientId);
+  return { info: "Étape du suivi enregistrée." };
+}
+
+export async function endLbwFollowup(_prev: ClinicalState, formData: FormData): Promise<ClinicalState> {
+  const parsed = endFollowupSchema(new Date().toISOString().slice(0, 10)).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Vérifiez la saisie.", fieldErrors: fieldErrorsOf(parsed.error) };
+  const v = parsed.data;
+  const ctx = await writerContext(v.patientId);
+  if (!ctx.ok) return { error: ctx.error };
+  const { data, error } = await ctx.supabase
+    .from("lbw_followups")
+    .update({ ended_on: v.endedOn, end_reason: v.endReason, end_reason_details: v.endReasonDetails })
+    .eq("id", v.followupId)
+    .eq("patient_id", v.patientId)
+    .is("ended_on", null)
+    .select("id");
+  if (error) {
+    if (errorCode(error) === "23514") {
+      logger.warn({ event: "clinical.lbw_end_rejected", userId: ctx.snapshot.userId, errorCode: "23514" });
+      return {
+        error: "Date d'arrêt invalide : elle doit suivre le début du suivi et ses étapes enregistrées.",
+        fieldErrors: { endedOn: "Vérifiez la date." },
+      };
+    }
+    return failure("clinical.lbw_end_failed", ctx.snapshot.userId, error);
+  }
+  if (!data || data.length === 0) return { error: "Ce suivi est introuvable ou déjà arrêté." };
+  refresh(v.patientId);
+  return { info: "Suivi arrêté." };
 }

@@ -158,7 +158,10 @@ export const TABLES: Record<string, TableSpec> = {
   birth_measurements: clinical({ insertOverrides: PATIENT2("") }),
   patient_danger_signs: clinical(),
   hospitalizations: clinical(),
-  lbw_followups: clinical(),
+  lbw_followups: clinical({
+    insertOverrides: { kind: "autre" },
+    note: "Un seul suivi en cours par patient et par type.",
+  }),
   lbw_followup_events: clinical(),
   consultations: clinical({ note: "Diagnostic et prescription : médecin uniquement (déclencheur)." }),
   measurements: clinical(),

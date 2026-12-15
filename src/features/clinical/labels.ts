@@ -56,3 +56,49 @@ export function formatGestationalAge(weeks: number | null, days: number | null):
   if (weeks === null) return "Non renseigné";
   return days === null ? `${weeks} SA` : `${weeks}+${days} SA`;
 }
+
+// -----------------------------------------------------------------------------
+// Suivi du faible poids de naissance et méthode kangourou (§6)
+// -----------------------------------------------------------------------------
+export const LBW_FOLLOWUP_KIND_LABELS = {
+  methode_kangourou: "Méthode kangourou",
+  suivi_nutritionnel: "Suivi nutritionnel",
+  autre: "Autre suivi",
+} as const satisfies Record<Enums["lbw_followup_kind"][number], string>;
+
+export const KMC_STATUS_LABELS = {
+  non_commencee: "Non commencée",
+  intermittente: "Intermittente",
+  continue: "Continue",
+} as const satisfies Record<Enums["kmc_status"][number], string>;
+
+export const KMC_PRACTITIONER_LABELS = {
+  mere: "Mère",
+  pere: "Père",
+  autre_membre_famille: "Autre membre de la famille",
+  autre: "Autre personne",
+} as const satisfies Record<Enums["kmc_practitioner"][number], string>;
+
+export const LBW_EVENT_CATEGORY_LABELS = {
+  observation_kangourou: "Observation de la méthode kangourou",
+  probleme: "Problème survenu",
+  conseil: "Conseil donné",
+  autre: "Autre étape",
+} as const satisfies Record<Enums["lbw_event_category"][number], string>;
+
+export const LBW_END_REASON_LABELS = {
+  fin_decidee_par_equipe: "Fin du suivi décidée par l'équipe",
+  transfert: "Transfert",
+  perdu_de_vue: "Perdu de vue",
+  refus_ou_abandon: "Refus ou abandon par la famille",
+  deces: "Décès",
+  autre: "Autre motif",
+} as const satisfies Record<Enums["lbw_followup_end_reason"][number], string>;
+
+/** 390 → « 6 h 30 » ; 0 → « 0 h ». */
+export function formatDailyMinutes(minutes: number | null): string {
+  if (minutes === null) return "Non renseignée";
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
+}

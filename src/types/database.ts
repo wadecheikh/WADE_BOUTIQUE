@@ -2,6 +2,9 @@
  * Types de la base Supabase, générés depuis le projet de développement (schéma public).
  * À régénérer après chaque migration : outil MCP Supabase generate_typescript_types
  * ou « supabase gen types typescript --project-id <ref> ». Ne pas modifier à la main.
+ *
+ * Exception temporaire : les ajouts de la migration 20261220000100 (kangourou) sont
+ * écrits à la main tant que cette migration n'est pas appliquée en dev.
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -1702,12 +1705,19 @@ export type Database = {
       };
       lbw_followup_events: {
         Row: {
+          advice_given: string | null;
+          category: Database["public"]["Enums"]["lbw_event_category"];
           created_at: string;
           created_by: string | null;
+          difficulties: string | null;
           event_type: string;
           facility_id: string;
           followup_id: string;
           id: string;
+          kmc_daily_minutes: number | null;
+          kmc_practitioner: Database["public"]["Enums"]["kmc_practitioner"] | null;
+          kmc_practitioner_details: string | null;
+          kmc_status: Database["public"]["Enums"]["kmc_status"] | null;
           notes: string | null;
           occurred_at: string;
           patient_id: string;
@@ -1716,12 +1726,19 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          advice_given?: string | null;
+          category?: Database["public"]["Enums"]["lbw_event_category"];
           created_at?: string;
           created_by?: string | null;
+          difficulties?: string | null;
           event_type: string;
           facility_id: string;
           followup_id: string;
           id?: string;
+          kmc_daily_minutes?: number | null;
+          kmc_practitioner?: Database["public"]["Enums"]["kmc_practitioner"] | null;
+          kmc_practitioner_details?: string | null;
+          kmc_status?: Database["public"]["Enums"]["kmc_status"] | null;
           notes?: string | null;
           occurred_at: string;
           patient_id: string;
@@ -1729,12 +1746,19 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          advice_given?: string | null;
+          category?: Database["public"]["Enums"]["lbw_event_category"];
           created_at?: string;
           created_by?: string | null;
+          difficulties?: string | null;
           event_type?: string;
           facility_id?: string;
           followup_id?: string;
           id?: string;
+          kmc_daily_minutes?: number | null;
+          kmc_practitioner?: Database["public"]["Enums"]["kmc_practitioner"] | null;
+          kmc_practitioner_details?: string | null;
+          kmc_status?: Database["public"]["Enums"]["kmc_status"] | null;
           notes?: string | null;
           occurred_at?: string;
           patient_id?: string;
@@ -1769,9 +1793,12 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string | null;
+          end_reason: Database["public"]["Enums"]["lbw_followup_end_reason"] | null;
+          end_reason_details: string | null;
           ended_on: string | null;
           facility_id: string;
           id: string;
+          initial_measurement_id: string | null;
           kind: Database["public"]["Enums"]["lbw_followup_kind"];
           notes: string | null;
           patient_id: string;
@@ -1783,9 +1810,12 @@ export type Database = {
         Insert: {
           created_at?: string;
           created_by?: string | null;
+          end_reason?: Database["public"]["Enums"]["lbw_followup_end_reason"] | null;
+          end_reason_details?: string | null;
           ended_on?: string | null;
           facility_id: string;
           id?: string;
+          initial_measurement_id?: string | null;
           kind: Database["public"]["Enums"]["lbw_followup_kind"];
           notes?: string | null;
           patient_id: string;
@@ -1796,9 +1826,12 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string | null;
+          end_reason?: Database["public"]["Enums"]["lbw_followup_end_reason"] | null;
+          end_reason_details?: string | null;
           ended_on?: string | null;
           facility_id?: string;
           id?: string;
+          initial_measurement_id?: string | null;
           kind?: Database["public"]["Enums"]["lbw_followup_kind"];
           notes?: string | null;
           patient_id?: string;
@@ -1812,6 +1845,13 @@ export type Database = {
             columns: ["facility_id"];
             isOneToOne: false;
             referencedRelation: "facilities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lbw_followups_initial_measurement_id_fkey";
+            columns: ["initial_measurement_id"];
+            isOneToOne: false;
+            referencedRelation: "measurements";
             referencedColumns: ["id"];
           },
           {
@@ -2934,6 +2974,18 @@ export type Database = {
           status: Database["public"]["Enums"]["patient_status"];
         }[];
       };
+      start_lbw_followup: {
+        Args: {
+          p_confirm_unusual?: boolean;
+          p_initial_weight_g?: number;
+          p_kind: Database["public"]["Enums"]["lbw_followup_kind"];
+          p_notes?: string;
+          p_patient_id: string;
+          p_started_on: string;
+          p_weighed_at?: string;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       access_grant_kind: "transfert" | "avis" | "urgence";
@@ -2997,6 +3049,11 @@ export type Database = {
         | "clinical_validation"
         | "license_check";
       guardian_relationship: "mere" | "pere" | "tuteur_legal" | "autre";
+      kmc_practitioner: "mere" | "pere" | "autre_membre_famille" | "autre";
+      kmc_status: "non_commencee" | "intermittente" | "continue";
+      lbw_event_category: "observation_kangourou" | "probleme" | "conseil" | "autre";
+      lbw_followup_end_reason:
+        "fin_decidee_par_equipe" | "transfert" | "perdu_de_vue" | "refus_ou_abandon" | "deces" | "autre";
       lbw_followup_kind: "methode_kangourou" | "suivi_nutritionnel" | "autre";
       measurement_context: "birth" | "consultation" | "hospitalization" | "followup";
       measurement_kind:
@@ -3188,6 +3245,17 @@ export const Constants = {
         "license_check",
       ],
       guardian_relationship: ["mere", "pere", "tuteur_legal", "autre"],
+      kmc_practitioner: ["mere", "pere", "autre_membre_famille", "autre"],
+      kmc_status: ["non_commencee", "intermittente", "continue"],
+      lbw_event_category: ["observation_kangourou", "probleme", "conseil", "autre"],
+      lbw_followup_end_reason: [
+        "fin_decidee_par_equipe",
+        "transfert",
+        "perdu_de_vue",
+        "refus_ou_abandon",
+        "deces",
+        "autre",
+      ],
       lbw_followup_kind: ["methode_kangourou", "suivi_nutritionnel", "autre"],
       measurement_context: ["birth", "consultation", "hospitalization", "followup"],
       measurement_kind: [
