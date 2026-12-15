@@ -2,9 +2,6 @@
  * Types de la base Supabase, générés depuis le projet de développement (schéma public).
  * À régénérer après chaque migration : outil MCP Supabase generate_typescript_types
  * ou « supabase gen types typescript --project-id <ref> ». Ne pas modifier à la main.
- *
- * Exception temporaire : les ajouts de la migration 20261221000100 (consultations) sont
- * écrits à la main tant que cette migration n'est pas appliquée en dev.
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
