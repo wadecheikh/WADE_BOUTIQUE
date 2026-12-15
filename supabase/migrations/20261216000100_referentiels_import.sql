@@ -444,16 +444,18 @@ create policy growth_reference_sources_select on public.growth_reference_sources
 
 alter table public.growth_reference_validations enable row level security;
 alter table public.growth_reference_validations force row level security;
+-- Noms et fonctions des validateurs : administrateurs (aal2) uniquement.
 create policy growth_reference_validations_select on public.growth_reference_validations for select to authenticated
-  using ((select private.has_active_session()));
+  using (cardinality((select private.admin_facilities())::uuid[]) > 0);
 
 create trigger growth_reference_validations_audit after insert on public.growth_reference_validations
   for each row execute function private.audit_row_change();
 
 alter table public.growth_reference_validators enable row level security;
 alter table public.growth_reference_validators force row level security;
+-- Noms et fonctions des validateurs : administrateurs (aal2) uniquement.
 create policy growth_reference_validators_select on public.growth_reference_validators for select to authenticated
-  using ((select private.has_active_session()));
+  using (cardinality((select private.admin_facilities())::uuid[]) > 0);
 create trigger growth_reference_validators_audit after insert or update on public.growth_reference_validators
   for each row execute function private.audit_row_change();
 revoke all on public.growth_reference_validators from anon, authenticated;
@@ -461,4 +463,5 @@ grant select on public.growth_reference_validators to authenticated;
 
 revoke all on public.growth_reference_sources, public.growth_reference_validations from anon, authenticated;
 grant select on public.growth_reference_sources, public.growth_reference_validations to authenticated;
+-- Liste des contrôles manquants (sans noms) : utile à l'écran du validateur.
 grant execute on function private.growth_reference_missing_gates(uuid) to authenticated;

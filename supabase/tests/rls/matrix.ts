@@ -226,14 +226,14 @@ export const TABLES: Record<string, TableSpec> = {
   growth_reference_validators: {
     family: "Référentiels de croissance",
     scopes: ["G"],
-    allowed: { select: ACTIVE_SESSIONS, insert: none, update: none, delete: none },
-    note: "Pédiatres / néonatologistes désignés ; écrits par l'administration technique, révocation seule.",
+    allowed: { select: ADMINS, insert: none, update: none, delete: none },
+    note: "Pédiatres / néonatologistes désignés ; lecture réservée aux administrateurs (aal2), écrits par l'administration technique, révocation seule.",
   },
   growth_reference_validations: {
     family: "Référentiels de croissance",
     scopes: ["G"],
-    allowed: { select: ACTIVE_SESSIONS, insert: none, update: none, delete: none },
-    note: "Les 6 contrôles ; ajout seul. La validation clinique passe par record_clinical_validation (compte du pédiatre désigné).",
+    allowed: { select: ADMINS, insert: none, update: none, delete: none },
+    note: "Les 6 contrôles ; ajout seul ; lecture réservée aux administrateurs (aal2). La validation clinique passe par record_clinical_validation.",
   },
   growth_reference_rules: {
     family: "Référentiels de croissance",
