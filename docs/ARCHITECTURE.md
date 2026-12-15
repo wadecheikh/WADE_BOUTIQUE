@@ -135,6 +135,10 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
 - La validation clinique n'est jamais saisie par l'opérateur d'import : seul le pédiatre /
   néonatologiste **désigné** l'enregistre depuis son compte (aal2, rôle médecin actif), via
   `public.record_clinical_validation` ; l'importateur ne peut pas valider (séparation des tâches).
+- Lecture des contrôles et des désignations de validateurs : administrateurs en aal2 uniquement.
+- Bucket `reference-sources` : xlsx, csv (fichiers officiels), json (rapports) et pdf. Le PDF
+  est accepté **uniquement pour les pièces signées** (validation écrite, preuve de licence) ;
+  un fichier officiel en PDF est refusé par les scripts d'import (aucune extraction de valeurs).
 - Moteur pur (`src/lib/growth/`) : LMS (restreinte OMS au-delà de ±3 pour les indicateurs
   pondéraux), lignes z/centiles sans extrapolation, conversions, âges ; chaque résultat porte
   référentiel, version et version du moteur. Le choix du référentiel se fait uniquement par
