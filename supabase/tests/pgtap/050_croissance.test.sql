@@ -16,8 +16,8 @@ select lives_ok($$ update public.growth_reference_values set m_value = 2 where s
   'valeurs modifiables tant que le référentiel est pending');
 
 -- Résultat calculé sur un référentiel non validé : refusé.
-select throws_ok($$ insert into public.growth_results (measurement_id, patient_id, reference_set_id, series_id, age_type, z_score, method, status, engine_version)
-                    values (tests.uid('measure_A'), tests.uid('patient1_A'), tests.uid('gset'), tests.uid('gseries'), 'chronological_age', 0, 'lms', 'computed', 'test') $$,
+select throws_ok($$ insert into public.growth_results (measurement_id, patient_id, indicator, reference_set_id, series_id, age_type, z_score, method, status, engine_version)
+                    values (tests.uid('measure_A'), tests.uid('patient1_A'), 'indicateur_fictif', tests.uid('gset'), tests.uid('gseries'), 'chronological_age', 0, 'lms', 'computed', 'test') $$,
   '42501', null, 'aucun z-score avec un référentiel non validé');
 
 select throws_ok($$ update public.growth_reference_sets set validation_status = 'clinically_validated' where id = tests.uid('gset') $$,
@@ -41,14 +41,14 @@ select throws_ok($$ update public.growth_reference_sets set validation_status = 
   '42501', null, 'pas de retour à pending');
 
 -- Résultat figé : code et version copiés, jamais fournis par le client.
-insert into public.growth_results (id, measurement_id, patient_id, reference_set_id, series_id, reference_code, reference_version, age_type, z_score, percentile, method, status, engine_version)
-values (tests.uid('gres_new'), tests.uid('measure_A'), tests.uid('patient1_A'), tests.uid('gset'), tests.uid('gseries'), 'FAUX', '99', 'chronological_age', 0.5, 69.1, 'lms', 'computed', 'test');
+insert into public.growth_results (id, measurement_id, patient_id, indicator, reference_set_id, series_id, reference_code, reference_version, age_type, z_score, percentile, method, status, engine_version)
+values (tests.uid('gres_new'), tests.uid('measure_A'), tests.uid('patient1_A'), 'indicateur_fictif', tests.uid('gset'), tests.uid('gseries'), 'FAUX', '99', 'chronological_age', 0.5, 69.1, 'lms', 'computed', 'test');
 select results_eq($$ select reference_code, reference_version from public.growth_results where id = tests.uid('gres_new') $$,
   $$ values ('FICTIF_TEST'::text, '0'::text) $$, 'référence et version copiées depuis le référentiel');
 select throws_ok($$ update public.growth_results set z_score = 1 where id = tests.uid('gres_new') $$,
   '42501', null, 'un résultat n''est jamais modifié');
-insert into public.growth_results (id, measurement_id, patient_id, age_type, status, engine_version)
-values (tests.uid('gres_new2'), tests.uid('measure_A'), tests.uid('patient1_A'), 'corrected_age', 'out_of_range', 'test');
+insert into public.growth_results (id, measurement_id, patient_id, indicator, age_type, status, engine_version)
+values (tests.uid('gres_new2'), tests.uid('measure_A'), tests.uid('patient1_A'), 'indicateur_fictif', 'corrected_age', 'out_of_range', 'test');
 select lives_ok($$ update public.growth_results set superseded_by = tests.uid('gres_new2') where id = tests.uid('gres_new') $$,
   'remplacement explicite d''un résultat');
 

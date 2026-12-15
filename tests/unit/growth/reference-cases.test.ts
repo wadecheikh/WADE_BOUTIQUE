@@ -11,7 +11,7 @@ import {
   TARGET_Z,
   type OfficialResult,
 } from "../../../scripts/growth/lib/reference-cases";
-import { lookupFor } from "../../../scripts/growth/lib/load-series";
+import { lookupFor } from "../../../src/lib/growth/series";
 
 const series: SeriesForCompute = {
   referenceSetId: "s",

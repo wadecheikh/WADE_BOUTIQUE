@@ -10,7 +10,7 @@ vi.mock("@/features/clinical/actions", () => ({
   saveConsultation,
   archiveConsultation: vi.fn(),
   uploadConsultationDocument: vi.fn(),
-  logConsultationPrint: vi.fn(async () => ({})),
+  logRecordPrint: vi.fn(async () => ({})),
 }));
 
 const { ConsultationForm } = await import("@/features/clinical/components/consultation-sections");

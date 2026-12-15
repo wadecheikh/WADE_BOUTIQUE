@@ -24,7 +24,8 @@ export interface ReferenceRule {
 export interface Situation {
   facilityId: string;
   context: "birth" | "postnatal";
-  gaBirthDays: number;
+  /** Âge gestationnel à la naissance en jours ; null s'il est inconnu. */
+  gaBirthDays: number | null;
   /** Âges disponibles, en jours. */
   ages: Partial<Record<AgeBasis, number>>;
 }
@@ -32,7 +33,7 @@ export interface Situation {
 /** Seuil de prématurité utilisé pour `preterm_only` : < 37 semaines (259 jours). */
 export const PRETERM_LIMIT_DAYS = 259;
 
-function ageInUnit(days: number, unit: ReferenceRule["ageUnit"]): number {
+export function ageInUnit(days: number, unit: ReferenceRule["ageUnit"]): number {
   if (unit === "week") return Math.floor(days / 7);
   if (unit === "month") return Math.floor(days / 30.4375);
   return days;
@@ -48,9 +49,13 @@ export function selectRule(rules: ReferenceRule[], situation: Situation): RuleSe
     if (rule.validationStatus !== "clinically_validated") return false;
     if (rule.facilityId !== null && rule.facilityId !== situation.facilityId) return false;
     if (rule.context !== situation.context) return false;
-    if (rule.pretermOnly && situation.gaBirthDays >= PRETERM_LIMIT_DAYS) return false;
-    if (rule.gaBirthMinDays !== null && situation.gaBirthDays < rule.gaBirthMinDays) return false;
-    if (rule.gaBirthMaxDays !== null && situation.gaBirthDays > rule.gaBirthMaxDays) return false;
+    // Âge gestationnel inconnu : aucune règle qui en dépend ne s'applique (jamais de supposition).
+    const ga = situation.gaBirthDays;
+    const needsGa = rule.pretermOnly || rule.gaBirthMinDays !== null || rule.gaBirthMaxDays !== null;
+    if (needsGa && ga === null) return false;
+    if (rule.pretermOnly && ga! >= PRETERM_LIMIT_DAYS) return false;
+    if (rule.gaBirthMinDays !== null && ga! < rule.gaBirthMinDays) return false;
+    if (rule.gaBirthMaxDays !== null && ga! > rule.gaBirthMaxDays) return false;
     const days = situation.ages[rule.ageBasis];
     if (days === undefined) return false;
     const age = ageInUnit(days, rule.ageUnit);

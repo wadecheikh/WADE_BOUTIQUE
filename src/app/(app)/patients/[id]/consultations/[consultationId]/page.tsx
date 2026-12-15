@@ -10,8 +10,8 @@ import {
   ArchiveConsultationForm,
   ConsultationForm,
   DocumentUploadForm,
-  PrintConsultation,
 } from "@/features/clinical/components/consultation-sections";
+import { PrintRecord } from "@/features/clinical/components/print-record";
 import { loadClinicians, measuresOf, type MeasureRow } from "@/features/clinical/consultation-data";
 import { DOCUMENT_MIME_LABELS, type DocumentMime } from "@/features/clinical/document-file";
 import { formatCm, formatDateTime, formatGrams } from "@/features/clinical/format";
@@ -223,7 +223,7 @@ export default async function ConsultationPage({
       <div className="mt-6 grid gap-6 print:hidden">
         <Card>
           <CardContent className="pt-6">
-            <PrintConsultation patientId={id} consultationId={c.id} />
+            <PrintRecord patientId={id} document="fiche_consultation" contextId={c.id} label="Imprimer la fiche" />
           </CardContent>
         </Card>
         {canWrite ? (

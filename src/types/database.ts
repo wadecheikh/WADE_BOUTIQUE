@@ -2,6 +2,9 @@
  * Types de la base Supabase, générés depuis le projet de développement (schéma public).
  * À régénérer après chaque migration : outil MCP Supabase generate_typescript_types
  * ou « supabase gen types typescript --project-id <ref> ». Ne pas modifier à la main.
+ *
+ * Exception temporaire : les ajouts de la migration 20261222000100 (courbes) sont
+ * écrits à la main tant que cette migration n'est pas appliquée en dev (RA-37).
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -1481,6 +1484,7 @@ export type Database = {
           engine_version: string;
           facility_id: string;
           id: string;
+          indicator: string;
           measurement_id: string;
           method: string | null;
           patient_id: string;
@@ -1504,6 +1508,7 @@ export type Database = {
           engine_version: string;
           facility_id: string;
           id?: string;
+          indicator: string;
           measurement_id: string;
           method?: string | null;
           patient_id: string;
@@ -1526,6 +1531,7 @@ export type Database = {
           engine_version?: string;
           facility_id?: string;
           id?: string;
+          indicator?: string;
           measurement_id?: string;
           method?: string | null;
           patient_id?: string;
@@ -2987,6 +2993,24 @@ export type Database = {
           p_evidence_sha256: string;
           p_outcome: string;
           p_set: string;
+        };
+        Returns: string;
+      };
+      record_growth_result: {
+        Args: {
+          p_age_type: string;
+          p_engine_version: string;
+          p_indicator: string;
+          p_measurement_id: string;
+          p_method?: string;
+          p_percentile?: number;
+          p_reference_set_id?: string;
+          p_rule_id?: string;
+          p_series_id?: string;
+          p_status: string;
+          p_x_unit?: string;
+          p_x_value?: number;
+          p_z_score?: number;
         };
         Returns: string;
       };

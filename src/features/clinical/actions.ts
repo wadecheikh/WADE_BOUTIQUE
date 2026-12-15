@@ -493,19 +493,27 @@ export async function uploadConsultationDocument(_prev: ClinicalState, formData:
 }
 
 /** Impression d'une fiche : motif obligatoire, journalisée AVANT l'impression (traçabilité des sorties). */
-export async function logConsultationPrint(_prev: ClinicalState, formData: FormData): Promise<ClinicalState> {
+/** Documents imprimables (motif obligatoire, impression journalisée). */
+const PRINTABLE_DOCUMENTS = ["fiche_consultation", "courbes_croissance"] as const;
+
+export async function logRecordPrint(_prev: ClinicalState, formData: FormData): Promise<ClinicalState> {
   const snapshot = await requireStaff();
   const patientId = String(formData.get("patientId") ?? "");
+  const document = String(formData.get("document") ?? "");
   const reason = String(formData.get("reason") ?? "").trim();
+  if (!(PRINTABLE_DOCUMENTS as readonly string[]).includes(document)) {
+    return { error: "Document à imprimer inconnu." };
+  }
   if (reason.length < 5 || reason.length > 300) {
     return { error: "Indiquez le motif de l'impression.", fieldErrors: { reason: "Motif de 5 à 300 caractères." } };
   }
+  const contextId = String(formData.get("contextId") ?? "");
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("log_access", {
     p_patient_id: patientId,
     p_action: "print",
     p_reason: reason,
-    p_context: { document: "fiche_consultation", consultation_id: String(formData.get("consultationId") ?? "") },
+    p_context: document === "fiche_consultation" ? { document, consultation_id: contextId } : { document },
   });
   if (error) return failure("clinical.print_log_failed", snapshot.userId, error);
   return { info: "Impression enregistrée dans le journal." };

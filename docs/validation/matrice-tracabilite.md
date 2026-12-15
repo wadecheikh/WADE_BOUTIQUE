@@ -29,12 +29,14 @@
 | REQ-CLI-005 | moyen | 6 | implemente | supabase/tests/pgtap/110_kangourou.test.sql<br>tests/unit/clinical/kangourou.test.ts<br>tests/unit/clinical/lbw-sections.test.tsx | non_teste |
 | REQ-CLI-006 | eleve | 7 | implemente | supabase/tests/pgtap/120_consultations.test.sql<br>tests/unit/clinical/consultation-sections.test.tsx<br>tests/unit/clinical/consultations.test.ts | non_teste |
 | REQ-CLI-007 | eleve | 7 | implemente | supabase/tests/pgtap/120_consultations.test.sql<br>tests/unit/clinical/consultations.test.ts | non_teste |
+| REQ-CLI-008 | critique | 8 | implemente | supabase/tests/pgtap/130_courbes.test.sql<br>tests/unit/growth/model.test.ts | non_teste |
+| REQ-CLI-009 | eleve | 8 | implemente | tests/unit/growth/model.test.ts | non_teste |
 | REQ-CALC-001 | eleve | 6 | implemente | tests/unit/clinical/naissance.test.ts | non_teste |
 | REQ-CALC-002 | eleve | 7 | implemente | tests/unit/growth/engine.test.ts | non_teste |
 | REQ-CALC-003 | eleve | 7 | implemente | tests/unit/growth/engine.test.ts | non_teste |
 | REQ-CALC-004 | critique | 8 | implemente | tests/unit/growth/engine.test.ts | non_teste |
-| REQ-CALC-005 | critique | 8 | implemente | supabase/tests/pgtap/050_croissance.test.sql<br>tests/unit/growth/engine.test.ts | non_teste |
-| REQ-CALC-006 | critique | 3 | implemente | supabase/tests/pgtap/050_croissance.test.sql<br>supabase/tests/pgtap/070_import_referentiels.test.sql | non_teste |
+| REQ-CALC-005 | critique | 8 | implemente | supabase/tests/pgtap/050_croissance.test.sql<br>supabase/tests/pgtap/130_courbes.test.sql<br>tests/unit/growth/engine.test.ts<br>tests/unit/growth/model.test.ts | non_teste |
+| REQ-CALC-006 | critique | 3 | implemente | supabase/tests/pgtap/050_croissance.test.sql<br>supabase/tests/pgtap/070_import_referentiels.test.sql<br>supabase/tests/pgtap/130_courbes.test.sql | non_teste |
 | REQ-CALC-007 | critique | 3b | implemente | supabase/tests/pgtap/070_import_referentiels.test.sql<br>tests/unit/growth/engine.test.ts<br>tests/unit/growth/import-pipeline.test.ts | non_teste |
 | REQ-CALC-008 | critique | 8 | implemente | tests/unit/growth/engine.test.ts | non_teste |
 | REQ-CALC-009 | critique | 3b | implemente | tests/unit/growth/reference-cases.test.ts | non_teste |

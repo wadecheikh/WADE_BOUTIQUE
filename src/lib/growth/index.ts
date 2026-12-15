@@ -6,3 +6,4 @@ export * from "./lms";
 export * from "./normal";
 export * from "./rules";
 export * from "./units";
+export * from "./series";

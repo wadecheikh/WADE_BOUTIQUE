@@ -48,6 +48,7 @@ test.describe("REQ-SEC-007 / REQ-SEC-015 Espace authentifié", () => {
       "/patients/00000000-0000-4000-8000-000000000000/kangourou",
       "/patients/00000000-0000-4000-8000-000000000000/consultations",
       "/patients/00000000-0000-4000-8000-000000000000/consultations/00000000-0000-4000-8000-000000000001",
+      "/patients/00000000-0000-4000-8000-000000000000/croissance",
       "/patients/00000000-0000-4000-8000-000000000000/documents/00000000-0000-4000-8000-000000000002",
       "/rendez-vous",
       "/administration",

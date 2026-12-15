@@ -1,4 +1,4 @@
-# Registre des exigences — version 0.8 (phase 7, consultations)
+# Registre des exigences — version 0.9 (phase 8, courbes de croissance)
 #
 # Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
 # responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
@@ -372,6 +372,40 @@
   version_app: null
   approbation: null
 
+- id: REQ-CLI-008
+  exigence: "Onglet Croissance : courbes poids/âge, taille ou longueur/âge, PC/âge, IMC/âge, poids/taille ou longueur, périmètre brachial ; points datés, sexe, âge chronologique et corrigé, lignes z −3, −2, 0, +2, +3 activables, z-score et percentile quand calculables, infobulle, source et version de la référence, impression journalisée"
+  source: "Cahier des charges §9"
+  risque: critique
+  critere_acceptation: "Tests unitaires et pgTAP verts ; courbes vérifiées par le pédiatre sur des jeux fictifs après import et validation des référentiels officiels"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 8
+  statut_impl: implemente
+  preuves:
+    [
+      src/features/growth/model.ts,
+      src/features/growth/components/growth-chart.tsx,
+      "src/app/(app)/patients/[id]/croissance/page.tsx",
+      tests/unit/growth/model.test.ts,
+    ]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CLI-009
+  exigence: "Aucun diagnostic automatique : mesure hors plage, inhabituelle ou signalée marquée « à vérifier » et jamais supprimée ; série non reliée en cas d'absence importante de données ou de changement de référence ; unités d'origine conservées"
+  source: "Cahier des charges §9, §13"
+  risque: eleve
+  critere_acceptation: "Tests unitaires verts ; revue des libellés par le pédiatre"
+  responsable_validation: "Pédiatre / néonatologiste"
+  phase: 8
+  statut_impl: implemente
+  preuves: [src/features/growth/model.ts, tests/unit/growth/model.test.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
 # --- Calculs cliniques ------------------------------------------------------------
 - id: REQ-CALC-001
   exigence: "Catégories de poids de naissance selon des seuils configurables (2500/1500/1000 g par défaut), présentées comme une règle de classification"
@@ -438,7 +472,16 @@
   responsable_validation: "Pédiatre / néonatologiste"
   phase: 8
   statut_impl: implemente
-  preuves: [src/lib/growth/rules.ts, src/lib/growth/compute.ts, tests/unit/growth/engine.test.ts]
+  preuves:
+    [
+      src/lib/growth/rules.ts,
+      src/lib/growth/compute.ts,
+      src/features/growth/model.ts,
+      supabase/migrations/20261222000100_courbes.sql,
+      tests/unit/growth/engine.test.ts,
+      tests/unit/growth/model.test.ts,
+      supabase/tests/pgtap/130_courbes.test.sql,
+    ]
   resultat: non_teste
   date: null
   version_app: null

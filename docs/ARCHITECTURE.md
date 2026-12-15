@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.8 (phase 7). Ce document résume l'architecture validée ; le détail (schéma
+Version 0.9 (phase 8). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -272,6 +272,34 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
 - **Présentation** : tableau chronologique, frise et fiche détaillée imprimable. L'impression
   exige un motif et est journalisée (`print`) avant l'ouverture de la boîte d'impression ; la
   navigation est masquée à l'impression.
+
+### ADR-015 — Courbes de croissance (phase 8)
+
+- **Points du patient** construits à partir de `measurements` (consultations annulées exclues) :
+  poids (affiché en kg, saisie d'origine conservée), longueur ou taille, périmètre crânien,
+  périmètre brachial ; IMC et poids pour la longueur ou la taille à partir d'un poids et d'une
+  longueur de la même consultation, sinon du même jour (RA-41). Le point de naissance fait partie
+  de la courbe de poids.
+- **Choix du référentiel** : règles `growth_reference_rules` validées (`selectRule`), référentiel
+  validé ET actif, série du sexe de l'enfant (ou mixte). Aucune règle, plusieurs règles, sexe
+  indéterminé ou âge gestationnel requis inconnu : pas de calcul, la raison est affichée. Aucune
+  valeur de référence dans le code : les lignes de z sont calculées depuis les tables importées.
+- **Résultats** (migration `20261222000100`) : `growth_results.indicator`, un seul résultat
+  courant par (mesure, indicateur), contrainte vérifiée en fin de transaction ;
+  `record_growth_result` (`SECURITY INVOKER`) insère le nouveau résultat puis marque l'ancien
+  remplacé, et ne crée rien si le calcul est identique. La base copie le code et la version du
+  référentiel et vérifie la cohérence indicateur / nature de la mesure / série. L'enregistrement
+  se fait sur action explicite d'un soignant (RA-42) ; un calcul qui diffère du résultat
+  enregistré est signalé, jamais substitué en silence.
+- **Affichage** (Recharts, composant client recevant des données déjà calculées par le serveur) :
+  lignes z −3, −2, 0, +2, +3 activables, tracées sur l'âge utilisé pour le calcul ; âge
+  chronologique ou corrigé ; infobulle et tableau des valeurs (z-score, percentile, référence,
+  état d'enregistrement) ; tracé interrompu au-delà de 60 jours et à chaque changement de
+  référence (RA-38) ; valeur hors plage, inhabituelle ou signalée par un contrôle qualité marquée
+  par une forme distincte et un libellé « à vérifier », sans interprétation. Attribution
+  (nom, éditeur, version, code) et avertissement clinique sur la page et à l'impression.
+- **Impression** : même composant que la fiche de consultation (`PrintRecord`), motif obligatoire
+  journalisé (`print`, document `courbes_croissance`).
 
 ## Environnements
 

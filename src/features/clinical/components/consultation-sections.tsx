@@ -1,16 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useId, useRef, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
-import { FormMessage } from "@/features/auth/components/form-kit";
-import {
-  archiveConsultation,
-  logConsultationPrint,
-  saveConsultation,
-  uploadConsultationDocument,
-  type ClinicalState,
-} from "@/features/clinical/actions";
+import { useId } from "react";
+import { archiveConsultation, saveConsultation, uploadConsultationDocument } from "@/features/clinical/actions";
 import {
   ClinicalForm,
   NumberField,
@@ -373,49 +365,5 @@ export function DocumentUploadForm({ patientId, consultationId }: { patientId: s
         </>
       )}
     </ClinicalForm>
-  );
-}
-
-/** Impression : motif demandé et journalisé, puis boîte d'impression du navigateur. */
-export function PrintConsultation({ patientId, consultationId }: { patientId: string; consultationId: string }) {
-  const [state, formAction, pending] = useActionState<ClinicalState, FormData>(logConsultationPrint, {});
-  const printed = useRef<ClinicalState | null>(null);
-  const reasonId = useId();
-  useEffect(() => {
-    if (state.info && printed.current !== state) {
-      printed.current = state;
-      window.print();
-    }
-  }, [state]);
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    startTransition(() => formAction(data));
-  };
-  return (
-    <form onSubmit={onSubmit} className="grid gap-2 print:hidden">
-      <input type="hidden" name="patientId" value={patientId} />
-      <input type="hidden" name="consultationId" value={consultationId} />
-      <label htmlFor={reasonId} className="text-sm font-medium">
-        Motif de l&apos;impression
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <input
-          id={reasonId}
-          name="reason"
-          required
-          minLength={5}
-          maxLength={300}
-          className="border-input h-11 min-w-0 flex-1 rounded-lg border px-2.5 text-base"
-          aria-invalid={state.fieldErrors?.reason ? true : undefined}
-        />
-        <Button type="submit" className="h-11" disabled={pending} aria-busy={pending}>
-          Imprimer la fiche
-        </Button>
-      </div>
-      <div aria-live="polite">
-        <FormMessage state={state} />
-      </div>
-    </form>
   );
 }

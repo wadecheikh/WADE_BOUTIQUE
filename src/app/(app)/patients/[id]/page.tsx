@@ -215,6 +215,28 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           </Card>
         ) : null}
 
+        {showClinical ? (
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>
+                <h2>Croissance</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <p className="text-sm">
+                Courbes de poids, taille, périmètre crânien, IMC, poids pour la taille et périmètre brachial, avec la
+                référence utilisée et sa version.
+              </p>
+              <Link
+                href={`/patients/${id}/croissance`}
+                className="text-primary text-sm underline underline-offset-4 hover:no-underline"
+              >
+                Courbes de croissance
+              </Link>
+            </CardContent>
+          </Card>
+        ) : null}
+
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>

@@ -101,8 +101,8 @@ begin
   insert into public.validation_rules (id, facility_id, kind, unit, source) values (tests.uid('vrule_' || k), fac, 'weight', 'g', 'Règle fictive de test');
   insert into public.clinical_documents (id, patient_id, storage_path, mime_type, size_bytes, sha256, title)
   values (tests.uid('doc_' || k), p1, 'x', 'application/pdf', 1000, repeat('a', 64), 'Document fictif');
-  insert into public.growth_results (id, measurement_id, patient_id, age_type, status, engine_version)
-  values (tests.uid('gres_' || k), tests.uid('measure_' || k), p1, 'chronological_age', 'no_reference', 'test');
+  insert into public.growth_results (id, measurement_id, patient_id, indicator, age_type, status, engine_version)
+  values (tests.uid('gres_' || k), tests.uid('measure_' || k), p1, 'weight_for_age', 'chronological_age', 'no_reference', 'test');
 
   -- Une modification crée une version (historique).
   update public.measurements set notes = 'correction fictive' where id = tests.uid('measure_' || k);
