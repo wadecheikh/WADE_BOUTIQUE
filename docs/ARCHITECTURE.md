@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.7 (phase 6b). Ce document résume l'architecture validée ; le détail (schéma
+Version 0.8 (phase 7). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -249,6 +249,29 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
   sur 40 SA) ; **frise chronologique** construite côté serveur (naissance, hospitalisations,
   ouverture, étapes et arrêt des suivis) par une fonction pure testée.
 - Arrêter un suivi ne supprime rien ; la correction d'une date reste tracée dans `record_versions`.
+
+### ADR-014 — Consultations, mensurations, documents joints et impression (phase 7)
+
+- **Table `consultations` complétée** (migration `20261221000100`) : professionnel, constantes,
+  alimentation, problèmes observés, conduite à tenir, prochain rendez-vous (date indicative),
+  annulation motivée (`archived_at`, `archive_reason`) au lieu d'une suppression.
+- **Professionnel** : par défaut l'auteur ; sinon un médecin ou une sage-femme / un infirmier
+  actif de l'établissement, vérifié par la base. La liste proposée vient de
+  `list_facility_clinicians` (`SECURITY INVOKER`, qui appelle une fonction privée) : nom et rôle
+  seulement, pour les lecteurs cliniques de l'établissement.
+- **Mensurations** dans `measurements` (contexte `consultation`, une ligne par grandeur et par
+  consultation ; longueur couchée ou taille debout), via `save_consultation` avec les règles de
+  plausibilité de l'établissement (`WBBLK`, `WBWRN`, signalement). Une correction met à jour et
+  conserve l'ancienne version ; une valeur non resaisie n'est jamais effacée.
+- **Diagnostic et prescription** : envoyés seulement par un médecin ; une correction par la
+  sage-femme ne les modifie pas (`p_set_physician_fields`), le déclencheur de 0300 reste la garantie.
+- **Documents joints** : action serveur limitée à 4 Mo (limite Vercel, RA-33) ; type déduit du
+  contenu, empreinte SHA-256 calculée par le serveur, chemin calculé par la base, dépôt sous RLS
+  dans le compartiment privé. Téléchargement par une route serveur qui vérifie les droits,
+  journalise (`document_download`) puis redirige vers une URL signée de 60 secondes.
+- **Présentation** : tableau chronologique, frise et fiche détaillée imprimable. L'impression
+  exige un motif et est journalisée (`print`) avant l'ouverture de la boîte d'impression ; la
+  navigation est masquée à l'impression.
 
 ## Environnements
 

@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/features/auth/schemas";
 import { MEASUREMENT_LABELS } from "@/features/clinical/labels";
+import { checkDocument, sha256Hex } from "@/features/clinical/document-file";
 import {
+  archiveConsultationSchema,
   birthMeasurementsSchema,
+  consultationSchema,
   deliverySchema,
   endFollowupSchema,
   fieldErrorsOf,
@@ -61,6 +64,7 @@ function refresh(patientId: string) {
   revalidatePath(`/patients/${patientId}`);
   revalidatePath(`/patients/${patientId}/naissance`);
   revalidatePath(`/patients/${patientId}/kangourou`);
+  revalidatePath(`/patients/${patientId}/consultations`, "layout");
 }
 
 // -----------------------------------------------------------------------------
@@ -345,4 +349,164 @@ export async function endLbwFollowup(_prev: ClinicalState, formData: FormData): 
   if (!data || data.length === 0) return { error: "Ce suivi est introuvable ou déjà arrêté." };
   refresh(v.patientId);
   return { info: "Suivi arrêté." };
+}
+
+// -----------------------------------------------------------------------------
+// Consultations (§7)
+// -----------------------------------------------------------------------------
+export type ConsultationState = ClinicalState & { consultationId?: string };
+
+export async function saveConsultation(_prev: ConsultationState, formData: FormData): Promise<ConsultationState> {
+  const parsed = consultationSchema(new Date()).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Vérifiez la saisie.", fieldErrors: fieldErrorsOf(parsed.error) };
+  const v = parsed.data;
+  const ctx = await writerContext(v.patientId);
+  if (!ctx.ok) return { error: ctx.error };
+  const isPhysician = physicianFacilityIds(ctx.snapshot.roles).includes(ctx.facilityId);
+  const { data, error } = await ctx.supabase.rpc("save_consultation", {
+    p_patient_id: v.patientId,
+    p_consulted_at: v.consultedAt,
+    p_consultation_type: v.consultationType,
+    p_consultation_id: v.consultationId ?? undefined,
+    p_practitioner_id: v.practitionerId ?? undefined,
+    p_reason: v.reason ?? undefined,
+    p_temperature_celsius: v.temperatureCelsius ?? undefined,
+    p_respiratory_rate: v.respiratoryRate ?? undefined,
+    p_heart_rate: v.heartRate ?? undefined,
+    p_oxygen_saturation: v.oxygenSaturation ?? undefined,
+    p_weight_g: v.weightG ?? undefined,
+    p_length_cm: v.lengthCm ?? undefined,
+    p_length_position: v.lengthPosition,
+    p_head_circumference_cm: v.headCircumferenceCm ?? undefined,
+    p_muac_cm: v.muacCm ?? undefined,
+    p_feeding_mode: v.feedingMode ?? undefined,
+    p_feeding_notes: v.feedingNotes ?? undefined,
+    p_clinical_notes: v.clinicalNotes ?? undefined,
+    p_problems_observed: v.problemsObserved ?? undefined,
+    p_management_plan: v.managementPlan ?? undefined,
+    p_next_appointment_on: v.nextAppointmentOn ?? undefined,
+    // Diagnostic et prescription : envoyés seulement par un médecin (la base le revérifie).
+    p_set_physician_fields: isPhysician,
+    p_diagnosis: isPhysician ? (v.diagnosis ?? undefined) : undefined,
+    p_prescription: isPhysician ? (v.prescription ?? undefined) : undefined,
+    p_confirm_unusual: v.confirmUnusual,
+  });
+  if (error) {
+    const code = errorCode(error);
+    if (code === "WBBLK") {
+      return {
+        error: "Valeur hors des limites fixées par l'établissement : vérifiez la saisie et l'unité.",
+        blocked: kindsFromDetails(error.details),
+      };
+    }
+    if (code === "WBWRN") {
+      return {
+        error:
+          "Valeur inhabituelle selon les règles de l'établissement. Vérifiez-la, puis confirmez pour l'enregistrer.",
+        unusual: kindsFromDetails(error.details),
+      };
+    }
+    if (code === "23514") {
+      logger.warn({ event: "clinical.consultation_rejected", userId: ctx.snapshot.userId, errorCode: code });
+      return {
+        error: "Dates incohérentes : la consultation suit la naissance et précède le prochain rendez-vous.",
+        fieldErrors: { consultedAt: "Vérifiez la date." },
+      };
+    }
+    return failure("clinical.consultation_failed", ctx.snapshot.userId, error);
+  }
+  refresh(v.patientId);
+  return {
+    info: v.consultationId ? "Consultation mise à jour." : "Consultation enregistrée.",
+    consultationId: data ?? undefined,
+  };
+}
+
+/** Annulation d'une saisie erronée : la consultation est archivée avec un motif, jamais supprimée. */
+export async function archiveConsultation(_prev: ClinicalState, formData: FormData): Promise<ClinicalState> {
+  const parsed = archiveConsultationSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Vérifiez la saisie.", fieldErrors: fieldErrorsOf(parsed.error) };
+  const v = parsed.data;
+  const ctx = await writerContext(v.patientId);
+  if (!ctx.ok) return { error: ctx.error };
+  const { data, error } = await ctx.supabase
+    .from("consultations")
+    .update({ archived_at: new Date().toISOString(), archive_reason: v.archiveReason })
+    .eq("id", v.consultationId)
+    .eq("patient_id", v.patientId)
+    .is("archived_at", null)
+    .select("id");
+  if (error) return failure("clinical.consultation_archive_failed", ctx.snapshot.userId, error);
+  if (!data || data.length === 0) return { error: "Consultation introuvable ou déjà annulée." };
+  refresh(v.patientId);
+  return { info: "Consultation annulée. Elle reste visible dans l'historique." };
+}
+
+/**
+ * Document joint à une consultation. Le serveur vérifie le contenu (signature,
+ * taille), calcule l'empreinte, crée la ligne puis dépose le fichier sous RLS
+ * (stockage privé). En cas d'échec du dépôt, la ligne est archivée.
+ */
+export async function uploadConsultationDocument(_prev: ClinicalState, formData: FormData): Promise<ClinicalState> {
+  const patientId = String(formData.get("patientId") ?? "");
+  const consultationId = String(formData.get("consultationId") ?? "");
+  const title = String(formData.get("title") ?? "").trim();
+  const file = formData.get("file");
+  if (title.length < 2 || title.length > 200) {
+    return { error: "Vérifiez la saisie.", fieldErrors: { title: "Titre de 2 à 200 caractères." } };
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(consultationId)) return { error: "Consultation invalide." };
+  if (!(file instanceof File)) return { error: "Choisissez un fichier.", fieldErrors: { file: "Fichier manquant." } };
+  const ctx = await writerContext(patientId);
+  if (!ctx.ok) return { error: ctx.error };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const check = checkDocument(bytes);
+  if (!check.ok) return { error: check.error, fieldErrors: { file: check.error } };
+
+  const { data: row, error } = await ctx.supabase
+    .from("clinical_documents")
+    .insert({
+      patient_id: patientId,
+      facility_id: ctx.facilityId,
+      consultation_id: consultationId,
+      // Chemin recalculé par la base ({établissement}/{patient}/{document}) : jamais fourni par le client.
+      storage_path: "",
+      mime_type: check.mime,
+      size_bytes: bytes.byteLength,
+      sha256: await sha256Hex(bytes),
+      title,
+    })
+    .select("id, storage_path")
+    .single();
+  if (error || !row) return failure("clinical.document_insert_failed", ctx.snapshot.userId, error);
+
+  const upload = await ctx.supabase.storage
+    .from("clinical-documents")
+    .upload(row.storage_path, bytes, { contentType: check.mime, upsert: false });
+  if (upload.error) {
+    await ctx.supabase.from("clinical_documents").update({ archived_at: new Date().toISOString() }).eq("id", row.id);
+    logger.warn({ event: "clinical.document_upload_failed", userId: ctx.snapshot.userId, errorCode: "storage" });
+    return { error: "Le dépôt du fichier a échoué. Réessayez." };
+  }
+  refresh(patientId);
+  return { info: "Document joint." };
+}
+
+/** Impression d'une fiche : motif obligatoire, journalisée AVANT l'impression (traçabilité des sorties). */
+export async function logConsultationPrint(_prev: ClinicalState, formData: FormData): Promise<ClinicalState> {
+  const snapshot = await requireStaff();
+  const patientId = String(formData.get("patientId") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (reason.length < 5 || reason.length > 300) {
+    return { error: "Indiquez le motif de l'impression.", fieldErrors: { reason: "Motif de 5 à 300 caractères." } };
+  }
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("log_access", {
+    p_patient_id: patientId,
+    p_action: "print",
+    p_reason: reason,
+    p_context: { document: "fiche_consultation", consultation_id: String(formData.get("consultationId") ?? "") },
+  });
+  if (error) return failure("clinical.print_log_failed", snapshot.userId, error);
+  return { info: "Impression enregistrée dans le journal." };
 }

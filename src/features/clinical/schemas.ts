@@ -407,6 +407,81 @@ export function endFollowupSchema(today: string) {
     });
 }
 
+// -----------------------------------------------------------------------------
+// Consultations (§7)
+// -----------------------------------------------------------------------------
+const optionalDate = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v, ctx) => {
+    if (!v) return null;
+    const ok = /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+    if (!ok) {
+      ctx.addIssue({ code: "custom", message: "Date invalide." });
+      return z.NEVER;
+    }
+    return v;
+  });
+
+const optionalUuid = z
+  .union([z.string().uuid("Identifiant invalide."), z.literal("")])
+  .optional()
+  .transform((v) => v || null);
+
+/**
+ * Consultation : contrôles de format et d'ordre des dates. Aucune limite clinique :
+ * la plausibilité des mensurations relève des règles validées de l'établissement,
+ * celle des constantes du jugement du soignant (pas de règle configurée à ce jour).
+ */
+export function consultationSchema(now: Date) {
+  return z
+    .object({
+      patientId,
+      consultationId: optionalUuid,
+      consultedAt: requiredDateTime,
+      consultationType: z.string().trim().min(2, "Indiquez le type de consultation.").max(80, "80 caractères au plus."),
+      practitionerId: optionalUuid,
+      reason: optionalText(2000),
+      temperatureCelsius: optionalNumber({ positive: true, decimals: 1, max: 99.9 }),
+      respiratoryRate: optionalNumber({ positive: true, integer: true }),
+      heartRate: optionalNumber({ positive: true, integer: true }),
+      oxygenSaturation: optionalNumber({ integer: true, min: 0, max: 100 }),
+      weightG: optionalNumber({ positive: true, integer: true }),
+      lengthCm: cm,
+      lengthPosition: z.enum(Enums.measurement_position).optional().default("recumbent"),
+      headCircumferenceCm: cm,
+      muacCm: cm,
+      feedingMode: optionalEnum(Enums.feeding_mode),
+      feedingNotes: optionalText(1000),
+      clinicalNotes: optionalText(10000),
+      problemsObserved: optionalText(4000),
+      managementPlan: optionalText(4000),
+      diagnosis: optionalText(4000),
+      prescription: optionalText(4000),
+      nextAppointmentOn: optionalDate,
+      confirmUnusual: checkbox,
+    })
+    .superRefine((v, ctx) => {
+      if (Date.parse(v.consultedAt) > now.getTime() + FUTURE_TOLERANCE_MS) {
+        ctx.addIssue({ code: "custom", path: ["consultedAt"], message: "La date ne peut pas être future." });
+      }
+      if (v.nextAppointmentOn && v.nextAppointmentOn < v.consultedAt.slice(0, 10)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["nextAppointmentOn"],
+          message: "Le prochain rendez-vous ne peut pas précéder la consultation.",
+        });
+      }
+    });
+}
+
+export const archiveConsultationSchema = z.object({
+  patientId,
+  consultationId: uuidField,
+  archiveReason: z.string().trim().min(5, "Motif de 5 caractères au moins.").max(500, "500 caractères au plus."),
+});
+
 /** Premier message d'erreur par champ (affiché sous chaque champ). */
 export function fieldErrorsOf(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

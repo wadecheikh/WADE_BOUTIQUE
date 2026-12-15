@@ -1,4 +1,4 @@
-# Registre des exigences — version 0.7 (phase 6b, faible poids et méthode kangourou)
+# Registre des exigences — version 0.8 (phase 7, consultations)
 #
 # Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
 # responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
@@ -338,6 +338,35 @@
   phase: 6
   statut_impl: implemente
   preuves: [supabase/migrations/20261220000100_kangourou.sql, src/features/clinical/components/lbw-sections.tsx]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CLI-006
+  exigence: "Consultations : date et heure, type, professionnel (soignant de l'établissement), âges chronologique et corrigé calculés, poids, taille ou longueur, périmètres crânien et brachial (règles de plausibilité validées), constantes, alimentation, examen, problèmes, conduite à tenir, prescription (médecin), prochain rendez-vous ; présentées en tableau chronologique, frise et fiche imprimable ; annulation motivée sans suppression"
+  source: "Cahier des charges §7"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 120 et tests unitaires verts ; fiche imprimée relue par le pédiatre référent"
+  responsable_validation: "Pédiatre référent"
+  phase: 7
+  statut_impl: implemente
+  preuves:
+    [supabase/migrations/20261221000100_consultations.sql, src/features/clinical/components/consultation-sections.tsx]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CLI-007
+  exigence: "Documents joints : PDF, JPEG ou PNG reconnus par leur contenu, empreinte SHA-256 calculée par le serveur, stockage privé sous RLS, téléchargement journalisé par URL signée de 60 secondes ; impression d'une fiche journalisée avec motif"
+  source: "Cahier des charges §7, §13"
+  risque: eleve
+  critere_acceptation: "Tests unitaires et pgTAP verts ; dépôt et téléchargement vérifiés de bout en bout sur le projet de développement"
+  responsable_validation: "Responsable sécurité"
+  phase: 7
+  statut_impl: implemente
+  preuves: [src/features/clinical/document-file.ts, "src/app/(app)/patients/[id]/documents/[documentId]/route.ts"]
   resultat: non_teste
   date: null
   version_app: null

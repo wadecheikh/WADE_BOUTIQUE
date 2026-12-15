@@ -2,6 +2,9 @@
  * Types de la base Supabase, générés depuis le projet de développement (schéma public).
  * À régénérer après chaque migration : outil MCP Supabase generate_typescript_types
  * ou « supabase gen types typescript --project-id <ref> ». Ne pas modifier à la main.
+ *
+ * Exception temporaire : les ajouts de la migration 20261221000100 (consultations) sont
+ * écrits à la main tant que cette migration n'est pas appliquée en dev.
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -303,6 +306,7 @@ export type Database = {
       clinical_documents: {
         Row: {
           archived_at: string | null;
+          consultation_id: string | null;
           created_at: string;
           created_by: string | null;
           facility_id: string;
@@ -319,6 +323,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
+          consultation_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           facility_id: string;
@@ -334,6 +339,7 @@ export type Database = {
         };
         Update: {
           archived_at?: string | null;
+          consultation_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           facility_id?: string;
@@ -348,6 +354,13 @@ export type Database = {
           updated_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "clinical_documents_consultation_id_fkey";
+            columns: ["consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "consultations";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "clinical_documents_facility_id_fkey";
             columns: ["facility_id"];
@@ -366,6 +379,8 @@ export type Database = {
       };
       consultations: {
         Row: {
+          archive_reason: string | null;
+          archived_at: string | null;
           clinical_notes: string | null;
           consultation_type: string;
           consulted_at: string;
@@ -373,16 +388,28 @@ export type Database = {
           created_by: string | null;
           diagnosis: string | null;
           facility_id: string;
+          feeding_mode: Database["public"]["Enums"]["feeding_mode"] | null;
+          feeding_notes: string | null;
+          heart_rate: number | null;
           id: string;
+          management_plan: string | null;
+          next_appointment_on: string | null;
+          oxygen_saturation: number | null;
           patient_id: string;
+          practitioner_id: string | null;
           prescription: string | null;
+          problems_observed: string | null;
           reason: string | null;
+          respiratory_rate: number | null;
           service_id: string | null;
+          temperature_celsius: number | null;
           updated_at: string;
           updated_by: string | null;
         };
         ComputedFields: never;
         Insert: {
+          archive_reason?: string | null;
+          archived_at?: string | null;
           clinical_notes?: string | null;
           consultation_type: string;
           consulted_at: string;
@@ -390,15 +417,27 @@ export type Database = {
           created_by?: string | null;
           diagnosis?: string | null;
           facility_id: string;
+          feeding_mode?: Database["public"]["Enums"]["feeding_mode"] | null;
+          feeding_notes?: string | null;
+          heart_rate?: number | null;
           id?: string;
+          management_plan?: string | null;
+          next_appointment_on?: string | null;
+          oxygen_saturation?: number | null;
           patient_id: string;
+          practitioner_id?: string | null;
           prescription?: string | null;
+          problems_observed?: string | null;
           reason?: string | null;
+          respiratory_rate?: number | null;
           service_id?: string | null;
+          temperature_celsius?: number | null;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
+          archive_reason?: string | null;
+          archived_at?: string | null;
           clinical_notes?: string | null;
           consultation_type?: string;
           consulted_at?: string;
@@ -406,11 +445,21 @@ export type Database = {
           created_by?: string | null;
           diagnosis?: string | null;
           facility_id?: string;
+          feeding_mode?: Database["public"]["Enums"]["feeding_mode"] | null;
+          feeding_notes?: string | null;
+          heart_rate?: number | null;
           id?: string;
+          management_plan?: string | null;
+          next_appointment_on?: string | null;
+          oxygen_saturation?: number | null;
           patient_id?: string;
+          practitioner_id?: string | null;
           prescription?: string | null;
+          problems_observed?: string | null;
           reason?: string | null;
+          respiratory_rate?: number | null;
           service_id?: string | null;
+          temperature_celsius?: number | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -427,6 +476,13 @@ export type Database = {
             columns: ["patient_id"];
             isOneToOne: false;
             referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "consultations_practitioner_id_fkey";
+            columns: ["practitioner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
           {
@@ -2910,6 +2966,14 @@ export type Database = {
           sex: Database["public"]["Enums"]["patient_sex"];
         }[];
       };
+      list_facility_clinicians: {
+        Args: { p_facility_id: string };
+        Returns: {
+          display_name: string;
+          id: string;
+          role: Database["public"]["Enums"]["app_role"];
+        }[];
+      };
       log_access: {
         Args: {
           p_action: Database["public"]["Enums"]["audit_action"];
@@ -2951,6 +3015,36 @@ export type Database = {
           flagged: boolean;
           kind: Database["public"]["Enums"]["measurement_kind"];
         }[];
+      };
+      save_consultation: {
+        Args: {
+          p_clinical_notes?: string;
+          p_confirm_unusual?: boolean;
+          p_consultation_id?: string;
+          p_consultation_type: string;
+          p_consulted_at: string;
+          p_diagnosis?: string;
+          p_feeding_mode?: Database["public"]["Enums"]["feeding_mode"];
+          p_feeding_notes?: string;
+          p_head_circumference_cm?: number;
+          p_heart_rate?: number;
+          p_length_cm?: number;
+          p_length_position?: Database["public"]["Enums"]["measurement_position"];
+          p_management_plan?: string;
+          p_muac_cm?: number;
+          p_next_appointment_on?: string;
+          p_oxygen_saturation?: number;
+          p_patient_id: string;
+          p_practitioner_id?: string;
+          p_prescription?: string;
+          p_problems_observed?: string;
+          p_reason?: string;
+          p_respiratory_rate?: number;
+          p_set_physician_fields?: boolean;
+          p_temperature_celsius?: number;
+          p_weight_g?: number;
+        };
+        Returns: string;
       };
       search_patients: {
         Args: {

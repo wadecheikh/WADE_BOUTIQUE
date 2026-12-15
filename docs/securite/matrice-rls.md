@@ -66,7 +66,7 @@ Règles transversales :
 | `lbw_followups` | `medecin` `sf` `lecture` `multi` `grantee` | `medecin` `sf` `multi` | `medecin` `sf` `multi` | — | Un seul suivi en cours par patient et par type. |
 | `lbw_followup_events` | `medecin` `sf` `lecture` `multi` `grantee` | `medecin` `sf` `multi` | `medecin` `sf` `multi` | — |  |
 | `consultations` | `medecin` `sf` `lecture` `multi` `grantee` | `medecin` `sf` `multi` | `medecin` `sf` `multi` | — | Diagnostic et prescription : médecin uniquement (déclencheur). |
-| `measurements` | `medecin` `sf` `lecture` `multi` `grantee` | `medecin` `sf` `multi` | `medecin` `sf` `multi` | — |  |
+| `measurements` | `medecin` `sf` `lecture` `multi` `grantee` | `medecin` `sf` `multi` | `medecin` `sf` `multi` | — | Une mesure par grandeur et par consultation. |
 | `feeding_history` | `medecin` `sf` `lecture` `multi` `grantee` | `medecin` `sf` `multi` | `medecin` `sf` `multi` | — |  |
 | `patient_outcomes` | `medecin` `sf` `lecture` `multi` `grantee` | `medecin` `sf` `multi` | `medecin` `sf` `multi` | — |  |
 | `data_quality_flags` | `medecin` `sf` `lecture` `multi` `grantee` | `medecin` `sf` `multi` | `medecin` `sf` `multi` | — |  |

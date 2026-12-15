@@ -87,7 +87,7 @@ export function AppShell({ children, navHrefs, displayName, inactivityMinutes }:
         Aller au contenu
       </a>
 
-      <aside className="bg-muted/30 hidden w-64 shrink-0 border-r p-4 lg:flex lg:flex-col lg:gap-6">
+      <aside className="bg-muted/30 hidden w-64 shrink-0 border-r p-4 lg:flex lg:flex-col lg:gap-6 print:hidden">
         <Brand />
         <NavLinks hrefs={navHrefs} />
         <div className="mt-auto flex flex-col gap-2 border-t pt-4">
@@ -99,7 +99,7 @@ export function AppShell({ children, navHrefs, displayName, inactivityMinutes }:
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center gap-3 border-b px-4 lg:hidden">
+        <header className="flex h-14 items-center gap-3 border-b px-4 lg:hidden print:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Ouvrir le menu">

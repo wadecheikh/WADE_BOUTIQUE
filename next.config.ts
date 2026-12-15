@@ -7,6 +7,8 @@ import type { NextConfig } from "next";
  *   rendues à la demande et aucune donnée patient n'est mise en cache côté serveur.
  * - La CSP (avec nonce) est posée par `src/proxy.ts`. Les en-têtes ci-dessous
  *   s'appliquent à toutes les réponses, y compris les fichiers statiques.
+ * - Actions serveur limitées à 4,5 Mo (documents joints de 4 Mo au plus) : c'est
+ *   la limite des requêtes sur Vercel ; le contenu est revérifié par le serveur.
  */
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -26,6 +28,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   productionBrowserSourceMaps: false,
+  experimental: {
+    serverActions: { bodySizeLimit: "4.5mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

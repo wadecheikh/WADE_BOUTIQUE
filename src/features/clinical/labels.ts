@@ -102,3 +102,33 @@ export function formatDailyMinutes(minutes: number | null): string {
   const m = minutes % 60;
   return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
 }
+
+// -----------------------------------------------------------------------------
+// Consultations (§7)
+// -----------------------------------------------------------------------------
+export const FEEDING_MODE_LABELS = {
+  allaitement_exclusif: "Allaitement maternel exclusif",
+  allaitement_mixte: "Allaitement mixte",
+  lait_artificiel: "Lait artificiel",
+  diversification: "Diversification alimentaire",
+  autre: "Autre",
+} as const satisfies Record<Enums["feeding_mode"][number], string>;
+
+export const LENGTH_POSITION_LABELS = {
+  recumbent: "Couché (longueur)",
+  standing: "Debout (taille)",
+} as const satisfies Record<Enums["measurement_position"][number], string>;
+
+/** Suggestions de types de consultation (saisie libre possible, à adapter par l'établissement). */
+export const CONSULTATION_TYPE_SUGGESTIONS = [
+  "Suivi programmé",
+  "Consultation pour un problème aigu",
+  "Contrôle après hospitalisation",
+  "Suivi de la méthode kangourou",
+  "Visite à domicile",
+] as const;
+
+export const CLINICIAN_ROLE_LABELS: Record<string, string> = {
+  medecin: "médecin",
+  sage_femme_infirmier: "sage-femme / infirmier",
+};

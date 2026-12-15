@@ -164,7 +164,10 @@ export const TABLES: Record<string, TableSpec> = {
   }),
   lbw_followup_events: clinical(),
   consultations: clinical({ note: "Diagnostic et prescription : médecin uniquement (déclencheur)." }),
-  measurements: clinical(),
+  measurements: clinical({
+    insertOverrides: { kind: "head_circumference", raw_unit: "cm", normalized_unit: "cm" },
+    note: "Une mesure par grandeur et par consultation.",
+  }),
   feeding_history: clinical(),
   patient_outcomes: clinical(),
   data_quality_flags: clinical(),

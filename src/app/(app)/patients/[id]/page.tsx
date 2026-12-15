@@ -188,6 +188,33 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           </Card>
         ) : null}
 
+        {showClinical ? (
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>
+                <h2>Consultations</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <p className="text-sm">
+                {birth?.lastConsultation
+                  ? `Dernière consultation le ${formatDate(birth.lastConsultation.consulted_at.slice(0, 10))}${
+                      birth.lastConsultation.next_appointment_on
+                        ? ` · prochain rendez-vous indiqué : ${formatDate(birth.lastConsultation.next_appointment_on)}`
+                        : ""
+                    }.`
+                  : "Aucune consultation enregistrée."}
+              </p>
+              <Link
+                href={`/patients/${id}/consultations`}
+                className="text-primary text-sm underline underline-offset-4 hover:no-underline"
+              >
+                Tableau, frise et fiches des consultations
+              </Link>
+            </CardContent>
+          </Card>
+        ) : null}
+
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>
@@ -250,7 +277,7 @@ async function loadBirthSummary(
   patientId: string,
   facilityId: string,
 ) {
-  const [delivery, weight, settings, followups] = await Promise.all([
+  const [delivery, weight, settings, followups, lastConsultation] = await Promise.all([
     supabase
       .from("deliveries")
       .select("gestational_age_weeks, gestational_age_days")
@@ -269,12 +296,21 @@ async function loadBirthSummary(
       .eq("facility_id", facilityId)
       .maybeSingle(),
     supabase.from("lbw_followups").select("kind").eq("patient_id", patientId).is("ended_on", null),
+    supabase
+      .from("consultations")
+      .select("consulted_at, next_appointment_on")
+      .eq("patient_id", patientId)
+      .is("archived_at", null)
+      .order("consulted_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   const weightG = weight.data ? Number(weight.data.raw_value) : null;
   return {
     gaWeeks: delivery.data?.gestational_age_weeks ?? null,
     gaDays: delivery.data?.gestational_age_days ?? null,
     weightG,
+    lastConsultation: lastConsultation.data,
     openFollowups: (followups.data ?? []).map((f) => LBW_FOLLOWUP_KIND_LABELS[f.kind]),
     classification:
       weightG !== null && settings.data
