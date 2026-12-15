@@ -4,10 +4,12 @@ import { Plus, Users } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Patients" };
 
-export default function PatientsPage() {
+export default async function PatientsPage() {
+  await requireStaff();
   return (
     <>
       <PageHeader

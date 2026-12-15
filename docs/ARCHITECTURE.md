@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.3b (phase 3b). Ce document résume l'architecture validée ; le détail (schéma
+Version 0.4 (phase 4). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -146,6 +146,38 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
 - La conformité aux outils officiels n'est pas affirmée par les tests unitaires : elle est
   établie par `growth:reference-compare` sur les sorties de WHO Anthro, AnthroPlus et des
   calculateurs INTERGROWTH-21st, puis validée par écrit (RA-11 à RA-14).
+
+### ADR-010 — Authentification : invitation, mot de passe et double authentification pour tous (phase 4)
+
+- **Comptes sur invitation uniquement** : l'inscription libre est désactivée dans Supabase Auth.
+  Un administrateur de l'établissement (aal2) invite une adresse, choisit le rôle ; le compte Auth
+  et le profil sont créés avec la clé `service_role` (usage déclaré `user-invitation`), le rôle
+  avec le client de l'administrateur (RLS et journal d'audit). Le premier administrateur est créé
+  par `npm run auth:bootstrap-admin` (confirmation explicite du projet cible, refus de la
+  production sans `--production`).
+- **Connexion** : adresse e-mail + mot de passe (12 caractères minimum), puis code **TOTP**.
+  La double authentification est **exigée de tout le personnel**, et pas seulement des
+  administrateurs : décision prise faute de réponse aux options proposées, réversible.
+  Elle est appliquée **par la base** (migration `20261217000100`) : en aal1, aucun rôle n'ouvre
+  d'accès ; seuls son profil, ses rôles et les référentiels restent lisibles, pour permettre
+  l'activation du second facteur. Un jeton obtenu avec le seul mot de passe (appel direct de
+  l'API avec la clé publique) ne donne donc accès à aucun dossier.
+- **Parcours** : `decideAccess` (fonction pure) oriente vers connexion → activation ou
+  vérification du code → accès en attente (compte désactivé ou sans rôle) → application.
+  `requireStaff()` est appelé par la mise en page **et par chaque page et action serveur**
+  (une mise en page ne protège ni les actions serveur ni les pages rendues en parallèle).
+- **Liens e-mail** (invitation, réinitialisation) : page `/auth/confirmer`, le jeton n'est
+  consommé qu'après un clic, pour que les antivirus de messagerie ne l'utilisent pas à la place
+  de la personne. Un compte déjà protégé par un second facteur doit le valider avant de changer
+  de mot de passe.
+- **Messages génériques** : la connexion et la réinitialisation ne révèlent jamais si un compte
+  existe ; aucun e-mail, mot de passe ni code n'est journalisé. Le chemin de retour (`suite`)
+  est limité aux chemins internes (pas de redirection ouverte).
+- **Inactivité** : déconnexion automatique après la durée de l'établissement
+  (`facility_settings.inactivity_timeout_minutes`, la plus courte s'il y en a plusieurs),
+  activité partagée entre onglets, avertissement une minute avant ; la déconnexion révoque
+  la session côté serveur. La minuterie s'exécute dans le navigateur (RA-16).
+- Réglages à faire dans le tableau de bord Supabase : `docs/exploitation/authentification.md`.
 
 ## Environnements
 

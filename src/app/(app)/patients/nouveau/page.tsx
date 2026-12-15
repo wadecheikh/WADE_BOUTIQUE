@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { FilePlus2 } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Nouveau patient" };
 
@@ -15,7 +16,8 @@ const STEPS = [
   "G. Hospitalisation",
 ] as const;
 
-export default function NewPatientPage() {
+export default async function NewPatientPage() {
+  await requireStaff();
   return (
     <>
       <PageHeader

@@ -94,7 +94,7 @@ select throws_ok($$ insert into public.growth_reference_validations (reference_s
                     values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'clinical_validation', 'passed',
                             'Saisie directe par l''opérateur', repeat('e', 64), 'Nom saisi', 'Pédiatre', current_date, tests.uid('u_fixture')) $$,
   '42501', null, 'validation clinique saisie directement (opérateur, script) refusée');
-select is(tests.value_as('medecin',
+select is(tests.value_as('medecin1',
             format('select public.record_clinical_validation(%L, ''passed'', ''Pièce fictive aal1'', repeat(''c'', 64), current_date)',
                    (select id from public.growth_reference_sets where code = 'who-0-5@test-1'))), 'error:42501',
   'validation clinique refusée sans double authentification');

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Activity, Baby, BedDouble, CalendarClock, CalendarX, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
@@ -14,7 +15,8 @@ const INDICATORS = [
   { label: "Alertes à traiter", icon: TriangleAlert },
 ] as const;
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  await requireStaff();
   return (
     <>
       <PageHeader

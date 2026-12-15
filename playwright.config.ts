@@ -19,7 +19,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npx next start -p ${PORT}`,
-    url: `http://localhost:${PORT}/tableau-de-bord`,
+    url: `http://localhost:${PORT}/connexion`,
     reuseExistingServer: false,
     timeout: 60_000,
   },

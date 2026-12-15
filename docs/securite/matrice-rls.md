@@ -12,7 +12,8 @@
 | `norole` | Compte actif sans aucun rôle |
 | `admin1` | Administrateur de A sans MFA (aal1) |
 | `admin` | Administrateur de A avec MFA (aal2) |
-| `medecin` | Médecin de A |
+| `medecin1` | Médecin de A sans MFA (aal1) |
+| `medecin` | Médecin de A (aal2, comme tout le personnel ci-dessous) |
 | `sf` | Sage-femme / infirmier de A (sans can_schedule) |
 | `agent` | Agent de saisie de A (sans can_schedule) |
 | `agent_sched` | Agent de saisie de A avec can_schedule |
@@ -25,7 +26,7 @@
 Règles transversales :
 
 - toute ligne d'un **autre établissement** (portée B) est refusée à tous les acteurs, pour les quatre opérations ;
-- le rôle administrateur n'est pris en compte qu'avec une session **MFA (aal2)** ;
+- aucun rôle (administrateur, médecin, soins, saisie, lecture) n'est pris en compte sans session **MFA (aal2)** ; en aal1, seuls son propre profil, ses propres rôles et les référentiels restent lisibles ;
 - une session **révoquée** n'a plus accès à rien, immédiatement ;
 - aucune **suppression** n'est permise, sauf ses propres brouillons ;
 - le visiteur non connecté (`anon`) n'a aucun privilège sur aucune table.
@@ -91,13 +92,13 @@ Règles transversales :
 
 | Table | Lecture | Création | Modification | Suppression | Remarque |
 |---|---|---|---|---|---|
-| `growth_reference_sets` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
-| `growth_reference_series` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
-| `growth_reference_values` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
-| `growth_reference_sources` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales. Fichier officiel d'origine et empreinte ; ajout seul. |
+| `growth_reference_sets` | `norole` `admin1` `admin` `medecin1` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
+| `growth_reference_series` | `norole` `admin1` `admin` `medecin1` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
+| `growth_reference_values` | `norole` `admin1` `admin` `medecin1` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
+| `growth_reference_sources` | `norole` `admin1` `admin` `medecin1` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales. Fichier officiel d'origine et empreinte ; ajout seul. |
 | `growth_reference_validators` | `admin` `multi` | — | — | — | Données globales. Pédiatres / néonatologistes désignés ; lecture réservée aux administrateurs (aal2), écrits par l'administration technique, révocation seule. |
 | `growth_reference_validations` | `admin` `multi` | — | — | — | Données globales. Les 6 contrôles ; ajout seul ; lecture réservée aux administrateurs (aal2). La validation clinique passe par record_clinical_validation. |
-| `growth_reference_rules` | `norole` `admin1` `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
+| `growth_reference_rules` | `norole` `admin1` `admin` `medecin1` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` `grantee` `grantee_exp` | — | — | — | Données globales.  |
 
 ### Audit
 

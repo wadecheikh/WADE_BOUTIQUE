@@ -30,7 +30,8 @@
     "growth:activate": "tsx scripts/growth/activate.mts",
     "growth:reference-cases": "tsx scripts/growth/reference-cases.mts",
     "growth:reference-compare": "tsx scripts/growth/reference-compare.mts",
-    "growth:designate-validator": "tsx scripts/growth/designate-validator.mts"
+    "growth:designate-validator": "tsx scripts/growth/designate-validator.mts",
+    "auth:bootstrap-admin": "tsx scripts/auth/bootstrap-admin.mts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.20",

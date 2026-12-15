@@ -205,8 +205,11 @@ language sql stable as $$
     when 'admin' then jsonb_build_object('sub', tests.uid('u_admin'), 'role', 'authenticated', 'aal', 'aal2', 'session_id', tests.uid('s2_u_admin'))
     when 'multi' then jsonb_build_object('sub', tests.uid('u_multi'), 'role', 'authenticated', 'aal', 'aal2', 'session_id', tests.uid('s2_u_multi'))
     when 'medecin_aal2' then jsonb_build_object('sub', tests.uid('u_medecin'), 'role', 'authenticated', 'aal', 'aal2', 'session_id', tests.uid('s2_u_medecin'))
-    when 'revoked' then jsonb_build_object('sub', tests.uid('u_revoked'), 'role', 'authenticated', 'aal', 'aal1', 'session_id', tests.uid('s1_u_revoked'))
-    else jsonb_build_object('sub', tests.uid('u_' || actor), 'role', 'authenticated', 'aal', 'aal1', 'session_id', tests.uid('s1_u_' || actor))
+    -- Sans second facteur (aal1) : depuis la migration 20261217000100, plus aucun accès aux dossiers.
+    when 'medecin1' then jsonb_build_object('sub', tests.uid('u_medecin'), 'role', 'authenticated', 'aal', 'aal1', 'session_id', tests.uid('s1_u_medecin'))
+    when 'revoked' then jsonb_build_object('sub', tests.uid('u_revoked'), 'role', 'authenticated', 'aal', 'aal2', 'session_id', tests.uid('s2_u_revoked'))
+    -- Par défaut, le personnel est en session aal2 (mot de passe + TOTP).
+    else jsonb_build_object('sub', tests.uid('u_' || actor), 'role', 'authenticated', 'aal', 'aal2', 'session_id', tests.uid('s2_u_' || actor))
   end
 $$;
 

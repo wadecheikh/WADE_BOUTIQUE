@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PageHeader } from "@/components/layout/page-header";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Confidentialité" };
 
@@ -8,7 +9,8 @@ export const metadata: Metadata = { title: "Confidentialité" };
  * Page d'information. Son contenu définitif dépend des documents approuvés
  * (écran Gouvernance, phase 11b). Elle ne contient aucune affirmation juridique.
  */
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  await requireStaff();
   return (
     <>
       <PageHeader title="Confidentialité et protection des données" />

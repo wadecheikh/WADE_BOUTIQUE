@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Stethoscope } from "lucide-react";
+import { LogOut, Menu, Stethoscope } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { APP_NAME } from "@/config/app";
-import { MAIN_NAV } from "@/config/navigation";
+import { navItems, type NavHref } from "@/config/navigation";
+import { InactivityGuard } from "@/components/auth/inactivity-guard";
+import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ hrefs, onNavigate }: { hrefs: readonly NavHref[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Navigation principale" className="flex flex-col gap-1">
-      {MAIN_NAV.map(({ href, label, icon: Icon }) => {
+      {navItems(hrefs).map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
@@ -48,7 +50,32 @@ function Brand() {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+function SignOutButton({ compact = false }: { compact?: boolean }) {
+  return (
+    <form action={signOut}>
+      <Button
+        type="submit"
+        variant="ghost"
+        size={compact ? "icon" : "default"}
+        aria-label={compact ? "Se déconnecter" : undefined}
+        className={compact ? undefined : "w-full justify-start gap-3"}
+      >
+        <LogOut className="size-4" aria-hidden="true" />
+        {compact ? null : "Se déconnecter"}
+      </Button>
+    </form>
+  );
+}
+
+export type AppShellProps = {
+  children: ReactNode;
+  /** Liens autorisés pour les rôles de l'utilisateur (calculés côté serveur). */
+  navHrefs: readonly NavHref[];
+  displayName: string;
+  inactivityMinutes: number;
+};
+
+export function AppShell({ children, navHrefs, displayName, inactivityMinutes }: AppShellProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -62,7 +89,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <aside className="bg-muted/30 hidden w-64 shrink-0 border-r p-4 lg:flex lg:flex-col lg:gap-6">
         <Brand />
-        <NavLinks />
+        <NavLinks hrefs={navHrefs} />
+        <div className="mt-auto flex flex-col gap-2 border-t pt-4">
+          <p className="truncate px-3 text-sm font-medium" title={displayName}>
+            {displayName}
+          </p>
+          <SignOutButton />
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -79,15 +112,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Brand />
                 </SheetTitle>
               </SheetHeader>
-              <NavLinks onNavigate={() => setOpen(false)} />
+              <NavLinks hrefs={navHrefs} onNavigate={() => setOpen(false)} />
+              <div className="mt-6 border-t pt-4">
+                <p className="truncate px-3 pb-2 text-sm font-medium">{displayName}</p>
+                <SignOutButton />
+              </div>
             </SheetContent>
           </Sheet>
           <Brand />
+          <div className="ml-auto">
+            <SignOutButton compact />
+          </div>
         </header>
 
         <main id="contenu" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6 lg:p-8">
           {children}
         </main>
+        <InactivityGuard timeoutMinutes={inactivityMinutes} />
       </div>
     </div>
   );

@@ -16,6 +16,8 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
+  // Chemin seul (jamais les paramètres) : sert de « suite » après la connexion.
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
 
   const response = await refreshSupabaseSession(request, requestHeaders);
   response.headers.set("Content-Security-Policy", csp);

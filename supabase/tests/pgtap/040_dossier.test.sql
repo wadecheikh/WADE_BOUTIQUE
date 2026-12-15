@@ -58,7 +58,7 @@ select is(tests.run_as('lecture', $$ select count(*) from public.patients $$), '
 
 -- Session révoquée : accès coupé immédiatement.
 select is(tests.run_as('medecin', $$ select count(*) from public.measurements $$), 'allowed', 'médecin connecté : accès');
-delete from auth.sessions where id = tests.uid('s1_u_medecin');
+delete from auth.sessions where id = tests.uid('s2_u_medecin');
 select is(tests.run_as('medecin', $$ select count(*) from public.measurements $$), 'denied',
   'session révoquée : accès refusé dès la requête suivante');
 

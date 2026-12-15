@@ -1,4 +1,4 @@
-# Registre des exigences — version 0.3b (phase 3b, référentiels de croissance)
+# Registre des exigences — version 0.4 (phase 4, authentification)
 #
 # Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
 # responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
@@ -94,14 +94,19 @@
   approbation: null
 
 - id: REQ-SEC-007
-  exigence: "MFA obligatoire pour les administrateurs (aal2 exigé par les politiques d'administration)"
-  source: "Cahier des charges §13"
-  risque: eleve
-  critere_acceptation: "Toute action d'administration en aal1 est refusée"
+  exigence: "Double authentification (TOTP) obligatoire pour tout le personnel : aucun rôle n'ouvre d'accès aux données médicales sans session aal2"
+  source: "Cahier des charges §13 ; décision ADR-010 (étendue de l'administrateur à tout le personnel)"
+  risque: critique
+  critere_acceptation: "En aal1, aucun établissement, patient, rendez-vous, export ni accès accordé ; seuls son profil, ses rôles et les référentiels restent lisibles ; l'interface impose l'activation puis la vérification du code"
   responsable_validation: "Auditeur sécurité indépendant"
   phase: 4
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves:
+    [
+      supabase/migrations/20261217000100_double_authentification.sql,
+      supabase/tests/pgtap/080_double_authentification.test.sql,
+      src/lib/auth/access.ts,
+    ]
   resultat: non_teste
   date: null
   version_app: null
@@ -200,6 +205,34 @@
   phase: 3
   statut_impl: implemente
   preuves: [supabase/migrations/20261215000100_socle.sql, supabase/migrations/20261215000200_patients.sql]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-015
+  exigence: "Comptes créés uniquement sur invitation d'un administrateur ; connexion sans divulgation de l'existence d'un compte ; retour après connexion limité aux chemins internes"
+  source: "Cahier des charges §13 (moindre privilège) ; modèle de menaces"
+  risque: eleve
+  critere_acceptation: "Inscription libre désactivée ; messages d'erreur identiques compte existant ou non ; toute URL externe ou ambiguë dans « suite » ramène au tableau de bord ; invitation réservée à l'administrateur de l'établissement (aal2)"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 4
+  statut_impl: implemente
+  preuves: [src/features/auth/actions.ts, src/features/members/actions.ts, src/lib/auth/access.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-016
+  exigence: "Déconnexion volontaire et automatique après inactivité (durée réglée par établissement) ; la déconnexion révoque la session côté serveur"
+  source: "Cahier des charges §13 (sessions)"
+  risque: eleve
+  critere_acceptation: "Après la durée d'inactivité, la session est révoquée et la page de connexion l'indique ; activité partagée entre onglets ; avertissement une minute avant"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 4
+  statut_impl: implemente
+  preuves: [src/components/auth/inactivity-guard.tsx, src/features/auth/actions.ts]
   resultat: non_teste
   date: null
   version_app: null

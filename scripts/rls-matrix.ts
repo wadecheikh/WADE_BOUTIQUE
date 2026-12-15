@@ -97,7 +97,7 @@ function buildMarkdown(): string {
     "Règles transversales :",
     "",
     "- toute ligne d'un **autre établissement** (portée B) est refusée à tous les acteurs, pour les quatre opérations ;",
-    "- le rôle administrateur n'est pris en compte qu'avec une session **MFA (aal2)** ;",
+    "- aucun rôle (administrateur, médecin, soins, saisie, lecture) n'est pris en compte sans session **MFA (aal2)** ; en aal1, seuls son propre profil, ses propres rôles et les référentiels restent lisibles ;",
     "- une session **révoquée** n'a plus accès à rien, immédiatement ;",
     "- aucune **suppression** n'est permise, sauf ses propres brouillons ;",
     "- le visiteur non connecté (`anon`) n'a aucun privilège sur aucune table.",

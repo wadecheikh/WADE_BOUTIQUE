@@ -5,12 +5,12 @@
 | Exigence | Risque | Phase | Statut | Tests | Résultat |
 |---|---|---|---|---|---|
 | REQ-SEC-001 | critique | 1 | implemente | tests/unit/security/secret-boundary.test.ts | non_teste |
-| REQ-SEC-002 | critique | 3 | implemente | supabase/tests/pgtap/010_rls_matrix.test.sql<br>supabase/tests/pgtap/020_structure.test.sql<br>supabase/tests/pgtap/040_dossier.test.sql<br>supabase/tests/rls/matrix.ts | non_teste |
+| REQ-SEC-002 | critique | 3 | implemente | supabase/tests/pgtap/010_rls_matrix.test.sql<br>supabase/tests/pgtap/020_structure.test.sql<br>supabase/tests/pgtap/040_dossier.test.sql<br>supabase/tests/rls/matrix.ts<br>tests/unit/auth/access.test.ts | non_teste |
 | REQ-SEC-003 | eleve | 1 | implemente | tests/e2e/shell.spec.ts<br>tests/unit/security/csp.test.ts | non_teste |
 | REQ-SEC-004 | eleve | 1 | implemente | tests/unit/security/logger.test.ts | non_teste |
 | REQ-SEC-005 | moyen | 1 | implemente | tests/unit/security/mask.test.ts | non_teste |
 | REQ-SEC-006 | moyen | 1 | implemente | tests/unit/config/env.test.ts | non_teste |
-| REQ-SEC-007 | eleve | 4 | planifie | — | non_teste |
+| REQ-SEC-007 | critique | 4 | implemente | supabase/tests/pgtap/080_double_authentification.test.sql<br>tests/e2e/shell.spec.ts<br>tests/unit/auth/access.test.ts | non_teste |
 | REQ-SEC-008 | critique | 3 | implemente | supabase/tests/pgtap/030_audit.test.sql | non_teste |
 | REQ-SEC-009 | eleve | 3 | implemente | supabase/tests/pgtap/010_rls_matrix.test.sql<br>supabase/tests/pgtap/040_dossier.test.sql | non_teste |
 | REQ-SEC-010 | eleve | 5 | planifie | — | non_teste |
@@ -18,6 +18,8 @@
 | REQ-SEC-012 | eleve | 2 | implemente | tests/unit/security/secret-boundary.test.ts<br>tests/unit/supabase/config.test.ts<br>tests/unit/supabase/proxy-session.test.ts | non_teste |
 | REQ-SEC-013 | critique | 3 | implemente | supabase/tests/pgtap/020_structure.test.sql<br>supabase/tests/pgtap/040_dossier.test.sql | non_teste |
 | REQ-SEC-014 | critique | 3 | implemente | supabase/tests/pgtap/040_dossier.test.sql | non_teste |
+| REQ-SEC-015 | eleve | 4 | implemente | tests/e2e/shell.spec.ts<br>tests/unit/auth/access.test.ts<br>tests/unit/auth/schemas.test.ts | non_teste |
+| REQ-SEC-016 | eleve | 4 | implemente | tests/unit/auth/inactivity-guard.test.tsx | non_teste |
 | REQ-CALC-001 | eleve | 6 | planifie | — | non_teste |
 | REQ-CALC-002 | eleve | 7 | implemente | tests/unit/growth/engine.test.ts | non_teste |
 | REQ-CALC-003 | eleve | 7 | implemente | tests/unit/growth/engine.test.ts | non_teste |
