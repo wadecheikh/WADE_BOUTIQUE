@@ -2,7 +2,7 @@
 -- REQ-CALC-006 · REQ-CALC-007
 begin;
 \ir ../support/fixtures.sql
-select plan(16);
+select plan(20);
 
 -- Lot et fichier FICTIFS (valeurs sans signification clinique).
 insert into reference_staging.import_batches (id, family, set_code, set_version, name, publisher, population, reference_type,
@@ -12,7 +12,7 @@ values (tests.uid('batch'), 'who-0-5', 'who-0-5@test-1', 'test-1', 'Lot fictif',
 insert into reference_staging.import_files (id, batch_id, original_name, extension, sha256, size_bytes, storage_path, indicator, sex,
   age_basis, age_unit, measurement_unit, min_x, max_x, row_count, report, report_sha256)
 values (tests.uid('file'), tests.uid('batch'), 'fictif.csv', 'csv', repeat('1', 64), 100, 'who-0-5/test-1/fictif.csv',
-  'indicateur_fictif', 'female', 'chronological_age', 'day', 'g', 0, 2, 3, '{}', repeat('2', 64));
+  'indicateur_fictif', 'female', 'chronological_age', 'day', 'g', 0, 2, 3, '{"status": "success"}', repeat('2', 64));
 insert into reference_staging.staged_values (file_id, row_number, x_value, l_value, m_value, s_value, source_row)
 values (tests.uid('file'), 2, 0, 1, 10, 0.1, 'ligne 2'),
        (tests.uid('file'), 3, 1, 1, 11, 0.1, 'ligne 3'),
@@ -26,6 +26,27 @@ select throws_ok($$ update reference_staging.staged_values set m_value = 9 where
   '42501', null, 'une valeur importée n''est jamais modifiée');
 select throws_ok($$ insert into reference_staging.staged_values (file_id, row_number, x_value, source_row) values (tests.uid('file'), 5, 2, 'doublon') $$,
   '23505', null, 'doublon de x refusé');
+
+-- La base revérifie le rapport et le nombre de lignes avant publication.
+insert into reference_staging.import_batches (id, family, set_code, set_version, name, publisher, population, reference_type,
+  source_url, importer_user_id, importer_label)
+values (tests.uid('batch_ko'), 'who-0-5', 'who-0-5@test-ko', 'test-ko', 'Lot fictif KO', 'Test', 'fictive', 'standard',
+        'https://www.who.int/tools/child-growth-standards/standards', tests.uid('u_fixture'), 'Importateur fictif'),
+       (tests.uid('batch_nb'), 'who-0-5', 'who-0-5@test-nb', 'test-nb', 'Lot fictif NB', 'Test', 'fictive', 'standard',
+        'https://www.who.int/tools/child-growth-standards/standards', tests.uid('u_fixture'), 'Importateur fictif');
+insert into reference_staging.import_files (id, batch_id, original_name, extension, sha256, size_bytes, storage_path, indicator, sex,
+  age_basis, age_unit, measurement_unit, min_x, max_x, row_count, report, report_sha256)
+values (tests.uid('file_ko'), tests.uid('batch_ko'), 'ko.csv', 'csv', repeat('5', 64), 1, 'x', 'indicateur_fictif', 'female',
+        'chronological_age', 'day', 'g', 0, 0, 1, '{"status": "failed"}', repeat('6', 64)),
+       (tests.uid('file_nb'), tests.uid('batch_nb'), 'nb.csv', 'csv', repeat('7', 64), 1, 'x', 'indicateur_fictif', 'female',
+        'chronological_age', 'day', 'g', 0, 1, 2, '{"status": "success"}', repeat('8', 64));
+insert into reference_staging.staged_values (file_id, row_number, x_value, l_value, m_value, s_value, source_row)
+values (tests.uid('file_ko'), 2, 0, 1, 10, 0.1, 'ligne 2'),
+       (tests.uid('file_nb'), 2, 0, 1, 10, 0.1, 'ligne 2');
+select throws_like($$ select reference_staging.publish_batch(tests.uid('batch_ko')) $$,
+  '%rapport d''import n''est pas réussi%', 'publication refusée si un rapport d''import a échoué');
+select throws_like($$ select reference_staging.publish_batch(tests.uid('batch_nb')) $$,
+  '%nombre de lignes%', 'publication refusée si des lignes manquent par rapport au rapport');
 
 select lives_ok($$ select reference_staging.publish_batch(tests.uid('batch')) $$, 'publication du lot');
 select is((select status from reference_staging.import_batches where id = tests.uid('batch')), 'published', 'lot marqué publié');
@@ -55,6 +76,12 @@ select throws_ok($$ insert into public.growth_reference_validations (reference_s
                     values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'clinical_validation', 'passed',
                             'Validation sans nom ni pièce', current_date, tests.uid('u_fixture')) $$,
   '23514', null, 'validation clinique sans nom, fonction et pièce signée refusée');
+select throws_ok($$ insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, decided_on, recorded_by)
+                    values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'automated_tests', 'passed',
+                            'Exécution fictive datée du futur', current_date + 1, tests.uid('u_fixture')) $$,
+  '23514', null, 'date de décision dans le futur refusée');
+select is((select count(*)::int from reference_staging.import_batches where id in (tests.uid('batch_ko'), tests.uid('batch_nb')) and status = 'staged'), 2,
+  'les lots refusés restent en attente, rien n''est publié');
 insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, evidence_sha256, approver_name, approver_function, decided_on, recorded_by)
 select (select id from public.growth_reference_sets where code = 'who-0-5@test-1'), g, 'passed', 'Pièce fictive ' || g, repeat('e', 64),
        'Validateur fictif', 'Fonction fictive', current_date, tests.uid('u_fixture')

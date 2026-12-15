@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 1000 — Import des référentiels officiels de croissance.
+-- Migration 20261216000100 — Import des référentiels officiels de croissance.
 --
 -- Chaîne : fichier officiel téléchargé à la main → empreinte SHA-256 → zone de
 -- staging (schéma reference_staging, jamais exposé) → rapport d'import →
@@ -166,6 +166,9 @@ create function private.growth_reference_validations_stamp() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   new.recorded_at := clock_timestamp();
+  if new.decided_on > current_date then
+    raise exception using errcode = '23514', message = 'La date de décision ne peut pas être dans le futur.';
+  end if;
   if not exists (select 1 from public.growth_reference_sets s where s.id = new.reference_set_id and s.validation_status = 'pending') then
     perform private.deny('Les contrôles ne s''enregistrent que sur un référentiel en attente.');
   end if;
@@ -291,6 +294,16 @@ begin
   end if;
   if not exists (select 1 from reference_staging.import_files where batch_id = p_batch) then
     raise exception 'Lot vide.';
+  end if;
+  -- La base vérifie elle-même ce que le script a contrôlé (défense en profondeur).
+  if exists (select 1 from reference_staging.import_files
+             where batch_id = p_batch and coalesce(report ->> 'status', '') <> 'success') then
+    raise exception 'Publication refusée : au moins un rapport d''import n''est pas réussi.';
+  end if;
+  if exists (select 1 from reference_staging.import_files imp
+             where imp.batch_id = p_batch
+               and imp.row_count <> (select count(*) from reference_staging.staged_values sv where sv.file_id = imp.id)) then
+    raise exception 'Publication refusée : le nombre de lignes chargées diffère du rapport d''import.';
   end if;
   -- Empreinte du lot : SHA-256 de la liste triée des empreintes de fichiers.
   select encode(sha256(convert_to(string_agg(sha256, E'\n' order by sha256), 'UTF8')), 'hex') into v_manifest
