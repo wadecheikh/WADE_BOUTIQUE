@@ -183,7 +183,11 @@ insert into public.growth_reference_sets (id, code, name, publisher, version, po
 values (tests.uid('gset_ctrl'), 'FICTIF_CONTROLE', 'Référentiel fictif contrôlé', 'Aucun', '0', 'fictive', 'test', 'https://exemple.invalid', repeat('b', 64));
 insert into public.growth_reference_validations (id, reference_set_id, gate, outcome, evidence, decided_on, recorded_by)
 values (tests.uid('gvalid'), tests.uid('gset_ctrl'), 'import_report', 'passed', 'Rapport d''import fictif sans erreur', current_date, tests.uid('u_fixture'));
+-- Validateur clinique désigné FICTIF : u_medecin (pédiatre).
+insert into public.growth_reference_validators (id, user_id, specialty, designated_by_label, designation_evidence)
+values (tests.uid('gvalidator'), tests.uid('u_medecin'), 'pediatre', 'Direction médicale fictive', 'Décision de désignation fictive n° 0');
 insert into tests.fx values
+  ('growth_reference_validators', 'G', tests.uid('gvalidator')::text),
   ('growth_reference_sources', 'G', tests.uid('gsource')::text),
   ('growth_reference_validations', 'G', tests.uid('gvalid')::text),
   ('growth_reference_sets', 'G', tests.uid('gset')::text),
@@ -200,6 +204,7 @@ language sql stable as $$
     when 'admin1' then jsonb_build_object('sub', tests.uid('u_admin'), 'role', 'authenticated', 'aal', 'aal1', 'session_id', tests.uid('s1_u_admin'))
     when 'admin' then jsonb_build_object('sub', tests.uid('u_admin'), 'role', 'authenticated', 'aal', 'aal2', 'session_id', tests.uid('s2_u_admin'))
     when 'multi' then jsonb_build_object('sub', tests.uid('u_multi'), 'role', 'authenticated', 'aal', 'aal2', 'session_id', tests.uid('s2_u_multi'))
+    when 'medecin_aal2' then jsonb_build_object('sub', tests.uid('u_medecin'), 'role', 'authenticated', 'aal', 'aal2', 'session_id', tests.uid('s2_u_medecin'))
     when 'revoked' then jsonb_build_object('sub', tests.uid('u_revoked'), 'role', 'authenticated', 'aal', 'aal1', 'session_id', tests.uid('s1_u_revoked'))
     else jsonb_build_object('sub', tests.uid('u_' || actor), 'role', 'authenticated', 'aal', 'aal1', 'session_id', tests.uid('s1_u_' || actor))
   end
@@ -286,6 +291,20 @@ begin
     v := 'error:' || sqlstate;
   end;
   reset role;
+  perform set_config('request.jwt.claims', '', true);
+  return v;
+end;
+$$;
+
+-- Validation clinique enregistrée comme dans l'application : compte du
+-- pédiatre désigné (u_medecin), session aal2.
+create or replace function tests.clinical_validate(p_set uuid, p_outcome text default 'passed') returns uuid
+language plpgsql as $$
+declare
+  v uuid;
+begin
+  perform set_config('request.jwt.claims', tests.claims('medecin_aal2')::text, true);
+  v := public.record_clinical_validation(p_set, p_outcome, 'Validation écrite fictive (test)', repeat('c', 64), current_date);
   perform set_config('request.jwt.claims', '', true);
   return v;
 end;

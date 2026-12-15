@@ -132,6 +132,9 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
   `reference_staging` non exposé → publication « en attente » inactive → 6 contrôles
   enregistrés (`growth_reference_validations`, ajout seul) → activation, refusée par la base
   tant qu'un contrôle manque. Toute correction crée une nouvelle version.
+- La validation clinique n'est jamais saisie par l'opérateur d'import : seul le pédiatre /
+  néonatologiste **désigné** l'enregistre depuis son compte (aal2, rôle médecin actif), via
+  `public.record_clinical_validation` ; l'importateur ne peut pas valider (séparation des tâches).
 - Moteur pur (`src/lib/growth/`) : LMS (restreinte OMS au-delà de ±3 pour les indicateurs
   pondéraux), lignes z/centiles sans extrapolation, conversions, âges ; chaque résultat porte
   référentiel, version et version du moteur. Le choix du référentiel se fait uniquement par

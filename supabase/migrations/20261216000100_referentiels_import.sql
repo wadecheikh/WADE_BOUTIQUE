@@ -4,7 +4,7 @@
 -- Chaîne : fichier officiel téléchargé à la main → empreinte SHA-256 → zone de
 -- staging (schéma reference_staging, jamais exposé) → rapport d'import →
 -- publication à l'état « pending » → 6 contrôles enregistrés → validation
--- clinique → activation.
+-- clinique (compte du pédiatre / néonatologiste désigné) → activation.
 -- Le schéma growth_reference_* fourni par le porteur du projet n'est pas
 -- modifié : les empreintes par fichier et les contrôles sont dans des tables
 -- ajoutées à côté.
@@ -130,6 +130,41 @@ create trigger growth_reference_sources_append_only before update or delete on p
   for each row execute function private.forbid_update_delete();
 
 -- -----------------------------------------------------------------------------
+-- Validateurs cliniques désignés (pédiatre ou néonatologiste). La désignation
+-- est une décision de la direction médicale, enregistrée par un administrateur
+-- technique (connexion d'administration) ; elle n'est jamais supprimée, seulement
+-- révoquée. Le rôle « medecin » seul ne suffit pas : il n'atteste pas la spécialité.
+-- -----------------------------------------------------------------------------
+create table public.growth_reference_validators (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id),
+  specialty text not null check (specialty in ('pediatre', 'neonatologiste')),
+  designated_by_label text not null check (length(trim(designated_by_label)) >= 2),
+  designation_evidence text not null check (length(trim(designation_evidence)) >= 10),
+  designated_at timestamptz not null default now(),
+  revoked_at timestamptz,
+  revoked_reason text,
+  check ((revoked_at is null) = (revoked_reason is null))
+);
+create unique index growth_reference_validators_active on public.growth_reference_validators (user_id) where revoked_at is null;
+
+create function private.growth_reference_validators_guard() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' then
+    perform private.deny('Une désignation n''est jamais supprimée : la révoquer.');
+  end if;
+  if old.revoked_at is not null
+     or (to_jsonb(new) - 'revoked_at' - 'revoked_reason') is distinct from (to_jsonb(old) - 'revoked_at' - 'revoked_reason') then
+    perform private.deny('Seule la révocation d''une désignation active est possible.');
+  end if;
+  return new;
+end;
+$$;
+create trigger growth_reference_validators_guard before update or delete on public.growth_reference_validators
+  for each row execute function private.growth_reference_validators_guard();
+
+-- -----------------------------------------------------------------------------
 -- Les 6 contrôles obligatoires avant validation clinique et activation.
 -- -----------------------------------------------------------------------------
 create type public.growth_reference_gate as enum (
@@ -172,6 +207,15 @@ begin
   if not exists (select 1 from public.growth_reference_sets s where s.id = new.reference_set_id and s.validation_status = 'pending') then
     perform private.deny('Les contrôles ne s''enregistrent que sur un référentiel en attente.');
   end if;
+  -- La validation clinique ne passe que par public.record_clinical_validation,
+  -- appelée depuis le compte du pédiatre / néonatologiste désigné.
+  if new.gate = 'clinical_validation' and (
+       current_setting('app.clinical_validation', true) is distinct from 'on'
+       or new.recorded_by is distinct from auth.uid()
+       or not exists (select 1 from public.growth_reference_validators v
+                      where v.user_id = new.recorded_by and v.revoked_at is null)) then
+    perform private.deny('La validation clinique s''enregistre uniquement depuis le compte du pédiatre ou néonatologiste désigné.');
+  end if;
   return new;
 end;
 $$;
@@ -189,6 +233,51 @@ language sql stable security definer set search_path = '' as $$
     order by v.seq desc limit 1
   ), 'missing') <> 'passed'
 $$;
+
+-- Validation clinique depuis le compte du validateur désigné : session active,
+-- double authentification (aal2), rôle médecin actif, désignation en cours,
+-- et séparation des tâches (l'importateur du référentiel ne le valide pas).
+-- Nom et fonction proviennent du profil et de la désignation, jamais du client.
+create function public.record_clinical_validation(
+  p_set uuid, p_outcome text, p_evidence text, p_evidence_sha256 text, p_decided_on date
+) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_validator public.growth_reference_validators;
+  v_name text;
+  v_importer uuid;
+  v_id uuid;
+begin
+  if not private.has_active_session() or not private.is_aal2() then
+    perform private.deny('Validation clinique : session active avec double authentification requise.');
+  end if;
+  if cardinality(private.physician_facilities()) = 0 then
+    perform private.deny('Validation clinique : rôle médecin actif requis.');
+  end if;
+  select * into v_validator from public.growth_reference_validators
+  where user_id = auth.uid() and revoked_at is null;
+  if v_validator.id is null then
+    perform private.deny('Ce compte n''est pas désigné comme validateur clinique des référentiels.');
+  end if;
+  select s.imported_by into v_importer from public.growth_reference_sets s where s.id = p_set;
+  if v_importer = auth.uid() then
+    perform private.deny('Séparation des tâches : l''importateur d''un référentiel ne peut pas le valider.');
+  end if;
+  select p.display_name into v_name from public.profiles p where p.id = auth.uid();
+
+  perform set_config('app.clinical_validation', 'on', true);
+  insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, evidence_sha256,
+                                                   approver_name, approver_function, decided_on, recorded_by)
+  values (p_set, 'clinical_validation', p_outcome, p_evidence, p_evidence_sha256, v_name,
+          case v_validator.specialty when 'pediatre' then 'Pédiatre' else 'Néonatologiste' end,
+          p_decided_on, auth.uid())
+  returning id into v_id;
+  perform set_config('app.clinical_validation', '', true);
+  return v_id;
+end;
+$$;
+revoke all on function public.record_clinical_validation(uuid, text, text, text, date) from public, anon;
+grant execute on function public.record_clinical_validation(uuid, text, text, text, date) to authenticated;
 
 -- -----------------------------------------------------------------------------
 -- Garde renforcée des référentiels :
@@ -213,7 +302,9 @@ begin
   end if;
 
   if tg_op = 'UPDATE' then
-    used := exists (select 1 from public.growth_results r where r.reference_set_id = old.id);
+    used := exists (select 1 from public.growth_results r where r.reference_set_id = old.id)
+            -- dès le premier contrôle enregistré, la fiche est figée comme ses valeurs
+            or exists (select 1 from public.growth_reference_validations v where v.reference_set_id = old.id);
     if (old.validation_status <> 'pending' or used)
        and (to_jsonb(new) - 'validation_status' - 'is_active') is distinct from (to_jsonb(old) - 'validation_status' - 'is_active') then
       perform private.deny('Référentiel figé : importer une nouvelle version.');
@@ -358,6 +449,15 @@ create policy growth_reference_validations_select on public.growth_reference_val
 
 create trigger growth_reference_validations_audit after insert on public.growth_reference_validations
   for each row execute function private.audit_row_change();
+
+alter table public.growth_reference_validators enable row level security;
+alter table public.growth_reference_validators force row level security;
+create policy growth_reference_validators_select on public.growth_reference_validators for select to authenticated
+  using ((select private.has_active_session()));
+create trigger growth_reference_validators_audit after insert or update on public.growth_reference_validators
+  for each row execute function private.audit_row_change();
+revoke all on public.growth_reference_validators from anon, authenticated;
+grant select on public.growth_reference_validators to authenticated;
 
 revoke all on public.growth_reference_sources, public.growth_reference_validations from anon, authenticated;
 grant select on public.growth_reference_sources, public.growth_reference_validations to authenticated;

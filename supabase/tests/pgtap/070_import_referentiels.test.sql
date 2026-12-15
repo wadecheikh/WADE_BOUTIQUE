@@ -2,7 +2,7 @@
 -- REQ-CALC-006 · REQ-CALC-007
 begin;
 \ir ../support/fixtures.sql
-select plan(20);
+select plan(29);
 
 -- Lot et fichier FICTIFS (valeurs sans signification clinique).
 insert into reference_staging.import_batches (id, family, set_code, set_version, name, publisher, population, reference_type,
@@ -73,9 +73,9 @@ select throws_ok($$ insert into reference_staging.import_files (batch_id, origin
 select is(array_length(private.growth_reference_missing_gates((select id from public.growth_reference_sets where code = 'who-0-5@test-1')), 1), 6,
   '6 contrôles manquants après publication');
 select throws_ok($$ insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, decided_on, recorded_by)
-                    values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'clinical_validation', 'passed',
-                            'Validation sans nom ni pièce', current_date, tests.uid('u_fixture')) $$,
-  '23514', null, 'validation clinique sans nom, fonction et pièce signée refusée');
+                    values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'license_check', 'passed',
+                            'Licence sans nom ni pièce', current_date, tests.uid('u_fixture')) $$,
+  '23514', null, 'décision humaine (licence) sans nom, fonction et pièce signée refusée');
 select throws_ok($$ insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, decided_on, recorded_by)
                     values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'automated_tests', 'passed',
                             'Exécution fictive datée du futur', current_date + 1, tests.uid('u_fixture')) $$,
@@ -85,7 +85,41 @@ select is((select count(*)::int from reference_staging.import_batches where id i
 insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, evidence_sha256, approver_name, approver_function, decided_on, recorded_by)
 select (select id from public.growth_reference_sets where code = 'who-0-5@test-1'), g, 'passed', 'Pièce fictive ' || g, repeat('e', 64),
        'Validateur fictif', 'Fonction fictive', current_date, tests.uid('u_fixture')
-from unnest(enum_range(null::public.growth_reference_gate)) g;
+from unnest(enum_range(null::public.growth_reference_gate)) g
+where g <> 'clinical_validation';
+
+-- Validation clinique : uniquement depuis le compte du pédiatre désigné.
+select throws_ok($$ insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, evidence_sha256,
+                    approver_name, approver_function, decided_on, recorded_by)
+                    values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'clinical_validation', 'passed',
+                            'Saisie directe par l''opérateur', repeat('e', 64), 'Nom saisi', 'Pédiatre', current_date, tests.uid('u_fixture')) $$,
+  '42501', null, 'validation clinique saisie directement (opérateur, script) refusée');
+select is(tests.value_as('medecin',
+            format('select public.record_clinical_validation(%L, ''passed'', ''Pièce fictive aal1'', repeat(''c'', 64), current_date)',
+                   (select id from public.growth_reference_sets where code = 'who-0-5@test-1'))), 'error:42501',
+  'validation clinique refusée sans double authentification');
+select is(tests.value_as('multi',
+            format('select public.record_clinical_validation(%L, ''passed'', ''Pièce fictive non désigné'', repeat(''c'', 64), current_date)',
+                   (select id from public.growth_reference_sets where code = 'who-0-5@test-1'))), 'error:42501',
+  'validation clinique refusée à un médecin non désigné, même en aal2');
+select throws_ok($$ update public.growth_reference_sets set file_sha256 = repeat('9', 64) where code = 'who-0-5@test-1' $$,
+  '42501', null, 'fiche du référentiel figée dès le premier contrôle enregistré');
+insert into public.growth_reference_sets (id, code, name, publisher, version, population, reference_type, source_url, file_sha256, imported_by)
+values (tests.uid('gset_sep'), 'FICTIF_SEPARATION', 'Référentiel fictif', 'Aucun', '0', 'fictive', 'test', 'https://exemple.invalid',
+        repeat('b', 64), tests.uid('u_medecin'));
+select throws_ok($$ select tests.clinical_validate(tests.uid('gset_sep')) $$,
+  '42501', null, 'séparation des tâches : l''importateur ne valide pas');
+select lives_ok($$ select tests.clinical_validate((select id from public.growth_reference_sets where code = 'who-0-5@test-1')) $$,
+  'validation clinique enregistrée depuis le compte du pédiatre désigné (aal2)');
+select is((select approver_name || ' / ' || approver_function from public.growth_reference_validations
+           where gate = 'clinical_validation' and reference_set_id = (select id from public.growth_reference_sets where code = 'who-0-5@test-1')),
+  (select display_name from public.profiles where id = tests.uid('u_medecin')) || ' / Pédiatre',
+  'nom et fonction issus du profil et de la désignation, pas du client');
+update public.growth_reference_validators set revoked_at = now(), revoked_reason = 'Révocation fictive (test)' where id = tests.uid('gvalidator');
+select throws_ok($$ select tests.clinical_validate((select id from public.growth_reference_sets where code = 'who-0-5@test-1')) $$,
+  '42501', null, 'désignation révoquée : plus aucune validation possible');
+select throws_ok($$ delete from public.growth_reference_validators where id = tests.uid('gvalidator') $$,
+  '42501', null, 'une désignation n''est jamais supprimée');
 insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, decided_on, recorded_by)
 values ((select id from public.growth_reference_sets where code = 'who-0-5@test-1'), 'automated_tests', 'failed', 'Nouvelle exécution en échec', current_date, tests.uid('u_fixture'));
 select throws_ok($$ update public.growth_reference_sets set validation_status = 'clinically_validated' where code = 'who-0-5@test-1' $$,

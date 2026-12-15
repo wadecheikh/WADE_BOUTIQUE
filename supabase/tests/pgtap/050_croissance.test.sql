@@ -24,7 +24,9 @@ select throws_ok($$ update public.growth_reference_sets set validation_status = 
   '42501', null, 'validation refusée tant que les 6 contrôles ne sont pas réussis');
 insert into public.growth_reference_validations (reference_set_id, gate, outcome, evidence, evidence_sha256, approver_name, approver_function, decided_on, recorded_by)
 select tests.uid('gset'), g, 'passed', 'Pièce fictive pour le test ' || g, repeat('e', 64), 'Validateur fictif', 'Fonction fictive', current_date, tests.uid('u_fixture')
-from unnest(enum_range(null::public.growth_reference_gate)) g;
+from unnest(enum_range(null::public.growth_reference_gate)) g
+where g <> 'clinical_validation';
+select tests.clinical_validate(tests.uid('gset'));
 update public.growth_reference_sets set validation_status = 'clinically_validated', is_active = true where id = tests.uid('gset');
 
 select throws_ok($$ update public.growth_reference_values set m_value = 3 where series_id = tests.uid('gseries') $$,

@@ -29,7 +29,8 @@
     "growth:record-check": "tsx scripts/growth/record-check.mts",
     "growth:activate": "tsx scripts/growth/activate.mts",
     "growth:reference-cases": "tsx scripts/growth/reference-cases.mts",
-    "growth:reference-compare": "tsx scripts/growth/reference-compare.mts"
+    "growth:reference-compare": "tsx scripts/growth/reference-compare.mts",
+    "growth:designate-validator": "tsx scripts/growth/designate-validator.mts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.20",

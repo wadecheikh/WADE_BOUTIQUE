@@ -4,7 +4,8 @@
  *   sha256_check             : vérifié automatiquement (fichiers archivés relus et hachés) ;
  *   automated_tests          : --evidence (référence de l'exécution CI réussie) ;
  *   official_tool_comparison : --evidence-file (rapport de comparaison) + --approver ;
- *   clinical_validation      : --evidence-file (validation écrite signée) + --approver ;
+ *   clinical_validation      : JAMAIS ici — depuis le compte du pédiatre / néonatologiste désigné,
+ *                              dans l'application (double authentification) ;
  *   license_check            : --evidence-file (preuve des droits d'utilisation) + --approver.
  * Les pièces sont hachées et archivées dans le bucket privé reference-sources.
  */
@@ -33,7 +34,7 @@ interface ComparisonReport {
   setCode?: string;
   summary?: { passed?: boolean; total: number };
 }
-const HUMAN = ["official_tool_comparison", "clinical_validation", "license_check"];
+const HUMAN = ["official_tool_comparison", "license_check"];
 
 const args = parseOptionsOrExit({
   "set-code": { type: "string" },
@@ -58,6 +59,13 @@ function storage() {
 }
 
 const gate = String(args.gate ?? "");
+if (gate === "clinical_validation") {
+  console.error(
+    "✗ La validation clinique s'enregistre uniquement depuis le compte du pédiatre ou néonatologiste désigné,\n" +
+      "  dans l'application, avec double authentification. Ce script ne peut pas l'enregistrer (la base le refuse aussi).",
+  );
+  process.exit(2);
+}
 if (
   !args["set-code"] ||
   !GATES.includes(gate) ||

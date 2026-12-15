@@ -28,7 +28,8 @@ select is(
 select is(
   array(select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.prosecdef order by 1),
-  array['log_access']::text[], 'seule log_access est security definer dans le schéma exposé');
+  array['log_access', 'record_clinical_validation']::text[],
+  'seules log_access et record_clinical_validation (contrôles internes : aal2, désignation) sont security definer dans le schéma exposé');
 
 select is(
   array(select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace

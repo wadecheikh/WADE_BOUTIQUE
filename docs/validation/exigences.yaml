@@ -300,7 +300,7 @@
   exigence: "Import des référentiels officiels : fichier numérique original conservé et haché (SHA-256), source/version/licence/importateur tracés, contrôles de structure, staging, publication en attente, activation refusée sans les 6 contrôles ; aucune dépendance à un site externe en fonctionnement"
   source: "Demande « Import des références officielles de croissance »"
   risque: critique
-  critere_acceptation: "Rapport d'import réussi ; empreinte vérifiée ; tests automatisés verts ; comparaison outil officiel conforme ; validation clinique écrite ; droits d'utilisation vérifiés"
+  critere_acceptation: "Rapport d'import réussi ; empreinte vérifiée ; tests automatisés verts ; comparaison outil officiel conforme ; validation clinique écrite enregistrée depuis le compte du pédiatre / néonatologiste désigné (aal2, distinct de l'importateur) ; droits d'utilisation vérifiés"
   responsable_validation: "Pédiatre / néonatologiste ; référent juridique (licence)"
   phase: 3b
   statut_impl: implemente
