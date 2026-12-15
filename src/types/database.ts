@@ -2,9 +2,6 @@
  * Types de la base Supabase, générés depuis le projet de développement (schéma public).
  * À régénérer après chaque migration : outil MCP Supabase generate_typescript_types
  * ou « supabase gen types typescript --project-id <ref> ». Ne pas modifier à la main.
- *
- * Exception temporaire : les ajouts de la migration 20261222000100 (courbes) sont
- * écrits à la main tant que cette migration n'est pas appliquée en dev (RA-37).
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -2996,6 +2993,10 @@ export type Database = {
         };
         Returns: string;
       };
+      record_danger_signs: {
+        Args: { p_items: Json; p_observed_at: string; p_patient_id: string };
+        Returns: number;
+      };
       record_growth_result: {
         Args: {
           p_age_type: string;
@@ -3013,10 +3014,6 @@ export type Database = {
           p_z_score?: number;
         };
         Returns: string;
-      };
-      record_danger_signs: {
-        Args: { p_items: Json; p_observed_at: string; p_patient_id: string };
-        Returns: number;
       };
       save_birth_measurements: {
         Args: {
