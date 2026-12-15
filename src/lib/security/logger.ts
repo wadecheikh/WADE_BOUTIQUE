@@ -45,7 +45,8 @@ function sanitizeValue(value: unknown): unknown {
 }
 
 export function sanitizeLogFields(fields: LogFields): LogFields {
-  const out: LogFields = {};
+  // Objet sans prototype : une clé « __proto__ » reste une simple propriété filtrée.
+  const out: LogFields = Object.create(null) as LogFields;
   for (const [key, value] of Object.entries(fields)) {
     out[key] = ALLOWED_FIELDS.has(key) ? sanitizeValue(value) : FILTERED;
   }

@@ -36,10 +36,19 @@ describe("REQ-SEC-004 Journal technique sans données sensibles", () => {
           const log = createLogger((_l, line) => lines.push(line));
           log.info({ event: "test", [key]: secret });
           const parsed = JSON.parse(lines[0] ?? "{}") as Record<string, unknown>;
-          return parsed[key] === undefined || parsed[key] === "[filtré]" || key === "level" || key === "time";
+          // Propriétés propres uniquement : parsed["__proto__"] désigne sinon le prototype.
+          const own = Object.hasOwn(parsed, key);
+          return !own || parsed[key] === "[filtré]" || key === "level" || key === "time";
         },
       ),
     );
+  });
+
+  it("@critique une clé « __proto__ » est filtrée comme les autres (contre-exemple trouvé par fast-check)", () => {
+    const lines: string[] = [];
+    const log = createLogger((_l, line) => lines.push(line));
+    log.info(JSON.parse('{"event":"test","__proto__":"valeur-sensible-fictive"}') as Record<string, unknown>);
+    expect(lines[0]).not.toContain("valeur-sensible-fictive");
   });
 
   it("transforme une erreur en code sans son message", () => {
