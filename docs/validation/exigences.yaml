@@ -149,6 +149,34 @@
   version_app: null
   approbation: null
 
+- id: REQ-SEC-011
+  exigence: "Séparation stricte des environnements : le projet Supabase de production n'est jamais utilisé hors production, et la production n'utilise que lui"
+  source: "Cahier des charges §13 (environnements)"
+  risque: critique
+  critere_acceptation: "Garde-fou testé pour toutes les combinaisons d'environnement ; démarrage refusé en cas d'erreur"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 2
+  statut_impl: implemente
+  preuves: [src/lib/supabase/config.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-012
+  exigence: "Session portée par des cookies httpOnly, Secure hors développement ; aucun client Supabase ni jeton dans le navigateur"
+  source: "Cahier des charges §13 (sessions) ; ADR-004"
+  risque: eleve
+  critere_acceptation: "Cookies httpOnly vérifiés ; aucun createBrowserClient ; nonce conservé après renouvellement"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 2
+  statut_impl: implemente
+  preuves: [src/lib/supabase/proxy-session.ts, src/lib/supabase/server.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
 # --- Calculs cliniques ------------------------------------------------------------
 - id: REQ-CALC-001
   exigence: "Catégories de poids de naissance selon des seuils configurables (2500/1500/1000 g par défaut), présentées comme une règle de classification"

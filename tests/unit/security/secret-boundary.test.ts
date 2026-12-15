@@ -53,3 +53,24 @@ describe("REQ-SEC-001 Aucun secret accessible depuis le code client", () => {
     expect(envServer?.content).toContain('import "server-only"');
   });
 });
+
+describe("REQ-SEC-012 Aucun client Supabase dans le navigateur (ADR-004)", () => {
+  it("@critique createBrowserClient n'est utilisé nulle part", () => {
+    const offenders = files.filter((f) => f.content.includes("createBrowserClient")).map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+
+  it("@critique aucun composant client n'importe un module Supabase", () => {
+    const offenders = files
+      .filter((f) => isClient(f.content))
+      .filter((f) => /from\s+["'](@supabase\/|@\/lib\/supabase\/)/.test(f.content))
+      .map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+
+  it("@critique les clients serveur et admin sont protégés par server-only", () => {
+    for (const name of ["lib/supabase/server.ts", "lib/supabase/admin.ts"]) {
+      expect(files.find((f) => f.path.endsWith(name))?.content).toContain('import "server-only"');
+    }
+  });
+});

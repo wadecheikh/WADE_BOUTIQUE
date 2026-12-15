@@ -14,6 +14,8 @@
 | REQ-SEC-008 | critique | 3 | planifie | — | non_teste |
 | REQ-SEC-009 | eleve | 4 | planifie | — | non_teste |
 | REQ-SEC-010 | eleve | 5 | planifie | — | non_teste |
+| REQ-SEC-011 | critique | 2 | implemente | tests/unit/supabase/config.test.ts | non_teste |
+| REQ-SEC-012 | eleve | 2 | implemente | tests/unit/security/secret-boundary.test.ts<br>tests/unit/supabase/config.test.ts<br>tests/unit/supabase/proxy-session.test.ts | non_teste |
 | REQ-CALC-001 | eleve | 6 | planifie | — | non_teste |
 | REQ-CALC-002 | eleve | 7 | planifie | — | non_teste |
 | REQ-CALC-003 | eleve | 7 | planifie | — | non_teste |

@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.20",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.92.0",

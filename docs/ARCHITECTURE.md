@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.1 (phase 1). Ce document résume l'architecture validée ; le détail (schéma
+Version 0.2 (phase 2). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -68,6 +68,26 @@ options obligatoires.
 ### ADR-003 — Application non indexable
 
 `X-Robots-Tag: noindex`, métadonnées `robots` et `robots.txt` interdisent l'indexation.
+
+### ADR-004 — Aucun client Supabase dans le navigateur, session en cookies httpOnly
+
+- Le navigateur ne contacte jamais Supabase : toutes les lectures et écritures passent
+  par des Server Components, Server Actions ou Route Handlers, avec le client
+  `createSupabaseServerClient()` (clé publiable + session de l'utilisateur, RLS appliquée).
+- Les cookies de session sont `httpOnly` (et `Secure` hors développement) : un script
+  injecté ne peut pas lire le jeton. `@supabase/ssr` les crée par défaut lisibles par
+  JavaScript ; ce réglage est donc imposé dans `sessionCookieOptions()`.
+- La CSP garde `connect-src 'self'`.
+- Le proxy rafraîchit la session à chaque navigation, en conservant le nonce CSP.
+- Conséquence : pas de temps réel Supabase côté navigateur. Si un besoin apparaît, il
+  fera l'objet d'une nouvelle décision.
+
+### ADR-005 — Garde-fou entre environnements
+
+`SUPABASE_PRODUCTION_PROJECT_REF` (identifiant public, non secret) est déclaré dans
+chaque environnement. Hors production, tout client Supabase refuse de se connecter à
+ce projet ; en production, il refuse tout autre projet. Le client `service_role` est
+limité à trois usages déclarés (rappels, invitations, import des référentiels).
 
 ## Environnements
 

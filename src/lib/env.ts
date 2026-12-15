@@ -24,6 +24,11 @@ export const publicEnvSchema = z.object({
 export const serverEnvSchema = publicEnvSchema.extend({
   APP_ENV: appEnvSchema.default("development"),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+  /** Identifiant public du projet Supabase de production (garde-fou entre environnements). */
+  SUPABASE_PRODUCTION_PROJECT_REF: z
+    .string()
+    .regex(/^[a-z0-9]{20}$/)
+    .optional(),
   CRON_SECRET: z.string().min(32, "CRON_SECRET doit contenir au moins 32 caractères").optional(),
   NOTIFICATION_PROVIDER: z.string().optional(),
   NOTIFICATION_WEBHOOK_SECRET: z.string().min(32).optional(),
