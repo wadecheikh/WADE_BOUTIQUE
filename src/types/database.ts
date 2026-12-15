@@ -2,6 +2,8 @@
  * Types de la base Supabase, générés depuis le projet de développement (schéma public).
  * À régénérer après chaque migration : outil MCP Supabase generate_typescript_types
  * ou « supabase gen types typescript --project-id <ref> ». Ne pas modifier à la main.
+ * Exception temporaire : les ajouts de la migration 20261219000100 (naissance) sont
+ * écrits à la main tant que cette migration n'est pas appliquée en dev.
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -620,6 +622,9 @@ export type Database = {
       };
       deliveries: {
         Row: {
+          onset: Database["public"]["Enums"]["delivery_onset"] | null;
+          resuscitation_details: string | null;
+          hospitalized_after_birth: boolean | null;
           birth_order: number | null;
           created_at: string;
           created_by: string | null;
@@ -639,6 +644,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          onset?: Database["public"]["Enums"]["delivery_onset"] | null;
+          resuscitation_details?: string | null;
+          hospitalized_after_birth?: boolean | null;
           birth_order?: number | null;
           created_at?: string;
           created_by?: string | null;
@@ -657,6 +665,9 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          onset?: Database["public"]["Enums"]["delivery_onset"] | null;
+          resuscitation_details?: string | null;
+          hospitalized_after_birth?: boolean | null;
           birth_order?: number | null;
           created_at?: string;
           created_by?: string | null;
@@ -1616,6 +1627,9 @@ export type Database = {
       };
       hospitalizations: {
         Row: {
+          hospital_name: string | null;
+          clinical_diagnosis: string | null;
+          discharge_mode: Database["public"]["Enums"]["discharge_mode"] | null;
           admitted_at: string;
           created_at: string;
           created_by: string | null;
@@ -1631,6 +1645,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          hospital_name?: string | null;
+          clinical_diagnosis?: string | null;
+          discharge_mode?: Database["public"]["Enums"]["discharge_mode"] | null;
           admitted_at: string;
           created_at?: string;
           created_by?: string | null;
@@ -1645,6 +1662,9 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          hospital_name?: string | null;
+          clinical_diagnosis?: string | null;
+          discharge_mode?: Database["public"]["Enums"]["discharge_mode"] | null;
           admitted_at?: string;
           created_at?: string;
           created_by?: string | null;
@@ -1990,6 +2010,9 @@ export type Database = {
       };
       patient_danger_signs: {
         Row: {
+          is_present: boolean;
+          severity: Database["public"]["Enums"]["danger_sign_severity"] | null;
+          action_taken: string | null;
           created_at: string;
           created_by: string | null;
           danger_sign_id: string;
@@ -2003,6 +2026,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          is_present?: boolean;
+          severity?: Database["public"]["Enums"]["danger_sign_severity"] | null;
+          action_taken?: string | null;
           created_at?: string;
           created_by?: string | null;
           danger_sign_id: string;
@@ -2015,6 +2041,9 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          is_present?: boolean;
+          severity?: Database["public"]["Enums"]["danger_sign_severity"] | null;
+          action_taken?: string | null;
           created_at?: string;
           created_by?: string | null;
           danger_sign_id?: string;
@@ -2345,6 +2374,9 @@ export type Database = {
       };
       prenatal_treatments: {
         Row: {
+          magnesium_sulfate: boolean | null;
+          antibiotics: boolean | null;
+          other_treatments: string | null;
           antenatal_corticosteroids: boolean | null;
           antenatal_visits_count: number | null;
           created_at: string;
@@ -2358,6 +2390,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          magnesium_sulfate?: boolean | null;
+          antibiotics?: boolean | null;
+          other_treatments?: string | null;
           antenatal_corticosteroids?: boolean | null;
           antenatal_visits_count?: number | null;
           created_at?: string;
@@ -2370,6 +2405,9 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          magnesium_sulfate?: boolean | null;
+          antibiotics?: boolean | null;
+          other_treatments?: string | null;
           antenatal_corticosteroids?: boolean | null;
           antenatal_visits_count?: number | null;
           created_at?: string;
@@ -2721,6 +2759,7 @@ export type Database = {
       };
       validation_rules: {
         Row: {
+          context: Database["public"]["Enums"]["measurement_context"] | null;
           block_max: number | null;
           block_min: number | null;
           created_at: string;
@@ -2740,6 +2779,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          context?: Database["public"]["Enums"]["measurement_context"] | null;
           block_max?: number | null;
           block_min?: number | null;
           created_at?: string;
@@ -2758,6 +2798,7 @@ export type Database = {
           warn_min?: number | null;
         };
         Update: {
+          context?: Database["public"]["Enums"]["measurement_context"] | null;
           block_max?: number | null;
           block_min?: number | null;
           created_at?: string;
@@ -2853,6 +2894,29 @@ export type Database = {
         };
         Returns: string;
       };
+      record_danger_signs: {
+        Args: { p_items: Json; p_observed_at: string; p_patient_id: string };
+        Returns: number;
+      };
+      save_birth_measurements: {
+        Args: {
+          p_apgar_1?: number;
+          p_apgar_10?: number;
+          p_apgar_5?: number;
+          p_chest_circumference_cm?: number;
+          p_confirm_unusual?: boolean;
+          p_head_circumference_cm?: number;
+          p_length_cm?: number;
+          p_muac_cm?: number;
+          p_patient_id: string;
+          p_temperature_celsius?: number;
+          p_weight_g?: number;
+        };
+        Returns: {
+          flagged: boolean;
+          kind: Database["public"]["Enums"]["measurement_kind"];
+        }[];
+      };
       search_patients: {
         Args: {
           p_include_archived?: boolean;
@@ -2874,6 +2938,9 @@ export type Database = {
       };
     };
     Enums: {
+      delivery_onset: "spontane" | "provoque";
+      danger_sign_severity: "legere" | "moderee" | "severe";
+      discharge_mode: "domicile" | "transfert" | "sortie_contre_avis" | "deces" | "autre";
       access_grant_kind: "transfert" | "avis" | "urgence";
       app_role: "admin" | "medecin" | "sage_femme_infirmier" | "agent_saisie" | "lecture_seule";
       appointment_status: "planifie" | "confirme" | "realise" | "annule" | "absent" | "reporte";
@@ -2934,7 +3001,8 @@ export type Database = {
       guardian_relationship: "mere" | "pere" | "tuteur_legal" | "autre";
       lbw_followup_kind: "methode_kangourou" | "suivi_nutritionnel" | "autre";
       measurement_context: "birth" | "consultation" | "hospitalization" | "followup";
-      measurement_kind: "weight" | "length" | "height" | "head_circumference" | "mid_upper_arm_circumference";
+      measurement_kind:
+        "weight" | "length" | "height" | "head_circumference" | "mid_upper_arm_circumference" | "chest_circumference";
       measurement_position: "recumbent" | "standing";
       patient_outcome_kind: "suivi_en_cours" | "sortie_du_programme" | "transfere" | "perdu_de_vue" | "decede";
       patient_sex: "feminin" | "masculin" | "indetermine";
@@ -3057,6 +3125,9 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      delivery_onset: ["spontane", "provoque"],
+      danger_sign_severity: ["legere", "moderee", "severe"],
+      discharge_mode: ["domicile", "transfert", "sortie_contre_avis", "deces", "autre"],
       access_grant_kind: ["transfert", "avis", "urgence"],
       app_role: ["admin", "medecin", "sage_femme_infirmier", "agent_saisie", "lecture_seule"],
       appointment_status: ["planifie", "confirme", "realise", "annule", "absent", "reporte"],
@@ -3121,7 +3192,14 @@ export const Constants = {
       guardian_relationship: ["mere", "pere", "tuteur_legal", "autre"],
       lbw_followup_kind: ["methode_kangourou", "suivi_nutritionnel", "autre"],
       measurement_context: ["birth", "consultation", "hospitalization", "followup"],
-      measurement_kind: ["weight", "length", "height", "head_circumference", "mid_upper_arm_circumference"],
+      measurement_kind: [
+        "weight",
+        "length",
+        "height",
+        "head_circumference",
+        "mid_upper_arm_circumference",
+        "chest_circumference",
+      ],
       measurement_position: ["recumbent", "standing"],
       patient_outcome_kind: ["suivi_en_cours", "sortie_du_programme", "transfere", "perdu_de_vue", "decede"],
       patient_sex: ["feminin", "masculin", "indetermine"],

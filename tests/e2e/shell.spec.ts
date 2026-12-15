@@ -44,6 +44,7 @@ test.describe("REQ-SEC-007 / REQ-SEC-015 Espace authentifié", () => {
       "/patients",
       "/patients/nouveau",
       "/patients/00000000-0000-4000-8000-000000000000",
+      "/patients/00000000-0000-4000-8000-000000000000/naissance",
       "/rendez-vous",
       "/administration",
     ]) {

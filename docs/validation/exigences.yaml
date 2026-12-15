@@ -1,4 +1,4 @@
-# Registre des exigences — version 0.5 (phase 5, registre des patients)
+# Registre des exigences — version 0.6 (phase 6, naissance)
 #
 # Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
 # responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
@@ -272,6 +272,49 @@
   version_app: null
   approbation: null
 
+# --- Données cliniques --------------------------------------------------------------
+- id: REQ-CLI-001
+  exigence: "Étapes C à G de la naissance (traitement anténatal, accouchement, mensurations, signes de danger, hospitalisation) saisies par le médecin ou la sage-femme / l'infirmier, consultables en lecture seule ; diagnostic clinique réservé au médecin ; aucune réponse présélectionnée"
+  source: "Cahier des charges §2, §5 (étapes C à G)"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 100 et tests de composants verts ; revue du parcours par le pédiatre référent"
+  responsable_validation: "Pédiatre référent"
+  phase: 6
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261219000100_naissance.sql, "src/app/(app)/patients/[id]/naissance/page.tsx"]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CLI-002
+  exigence: "Plausibilité des mensurations selon les seules règles validées de l'établissement : refus hors limites bloquantes, confirmation explicite hors limites d'alerte puis signalement ; aucune valeur supprimée ou corrigée automatiquement ; corrections conservées dans l'historique"
+  source: "Cahier des charges §13 (qualité des données)"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 100 verts ; règles renseignées et validées par le pédiatre référent avant la production"
+  responsable_validation: "Pédiatre référent"
+  phase: 6
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261219000100_naissance.sql, src/features/clinical/components/birth-sections.tsx]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-CLI-003
+  exigence: "Signes de danger : catalogue configurable (liste du cahier des charges, complétable par l'établissement) ; pour chaque signe évalué : présent ou absent, date et heure, gravité, commentaire, action effectuée"
+  source: "Cahier des charges §5-F"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 100 et tests unitaires verts ; échelle de gravité validée par le pédiatre référent"
+  responsable_validation: "Pédiatre référent"
+  phase: 6
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261219000100_naissance.sql, src/features/clinical/schemas.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
 # --- Calculs cliniques ------------------------------------------------------------
 - id: REQ-CALC-001
   exigence: "Catégories de poids de naissance selon des seuils configurables (2500/1500/1000 g par défaut), présentées comme une règle de classification"
@@ -280,8 +323,8 @@
   critere_acceptation: "Jeux de référence validés par le pédiatre ; aucun libellé diagnostique"
   responsable_validation: "Pédiatre / néonatologiste"
   phase: 6
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves: [src/features/clinical/birth-weight.ts, tests/unit/clinical/naissance.test.ts]
   resultat: non_teste
   date: null
   version_app: null

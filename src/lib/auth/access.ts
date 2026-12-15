@@ -108,3 +108,25 @@ export const IDENTITY_WRITER_ROLES: readonly AppRole[] = ["admin", "medecin", "s
 export function identityWriterFacilityIds(roles: readonly StaffRole[]): string[] {
   return [...new Set(roles.filter((r) => IDENTITY_WRITER_ROLES.includes(r.role)).map((r) => r.facilityId))];
 }
+
+/** Rôles qui lisent les données cliniques (private.clinical_reader_facilities). */
+export const CLINICAL_READER_ROLES: readonly AppRole[] = ["medecin", "sage_femme_infirmier", "lecture_seule"];
+/** Rôles qui saisissent les données cliniques (private.clinical_writer_facilities). */
+export const CLINICAL_WRITER_ROLES: readonly AppRole[] = ["medecin", "sage_femme_infirmier"];
+
+function facilitiesWith(roles: readonly StaffRole[], wanted: readonly AppRole[]): string[] {
+  return [...new Set(roles.filter((r) => wanted.includes(r.role)).map((r) => r.facilityId))];
+}
+
+export function clinicalReaderFacilityIds(roles: readonly StaffRole[]): string[] {
+  return facilitiesWith(roles, CLINICAL_READER_ROLES);
+}
+
+export function clinicalWriterFacilityIds(roles: readonly StaffRole[]): string[] {
+  return facilitiesWith(roles, CLINICAL_WRITER_ROLES);
+}
+
+/** Établissements où l'utilisateur est médecin (diagnostic, prescription). */
+export function physicianFacilityIds(roles: readonly StaffRole[]): string[] {
+  return facilitiesWith(roles, ["medecin"]);
+}

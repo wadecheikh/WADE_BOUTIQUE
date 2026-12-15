@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.5 (phase 5). Ce document résume l'architecture validée ; le détail (schéma
+Version 0.6 (phase 6). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -203,6 +203,33 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
   brouillons sont gardés en base (auteur seul, 30 jours), jamais dans le navigateur. Les étapes
   cliniques (anténatal, accouchement, mensurations, signes de danger, hospitalisation) arrivent
   en phase 6.
+
+### ADR-012 — Naissance (étapes C à G) : saisie clinique sous RLS, plausibilité confiée aux règles validées (phase 6)
+
+- **Schéma complété** (migration `20261219000100`) avec les champs du cahier des charges :
+  sulfate de magnésium, antibiotiques, autres traitements ; modalité de l'accouchement, détails
+  de la réanimation, hospitalisation après la naissance ; périmètre thoracique ; présence,
+  gravité et action pour chaque signe de danger ; établissement d'accueil, diagnostic clinique
+  et mode de sortie de l'hospitalisation. La date et l'heure de l'accouchement sont celles de la
+  naissance (identité) : pas de double saisie.
+- **Mensurations de naissance** dans `measurements` (contexte `birth`, une ligne par grandeur),
+  source unique des futures courbes. Enregistrées par `save_birth_measurements`
+  (`SECURITY INVOKER`) : une valeur absente n'efface rien ; une correction met à jour la ligne et
+  l'ancienne valeur reste dans `record_versions`.
+- **Plausibilité** : seules les règles actives et validées de l'établissement
+  (`validation_rules`, désormais par contexte) s'appliquent. Hors limites bloquantes : refus
+  (`WBBLK`). Hors limites d'alerte : la base exige une confirmation explicite (`WBWRN`), puis
+  enregistre la valeur telle quelle et ouvre un signalement (`data_quality_flags`). Aucune limite
+  n'est codée dans l'application (RA-24).
+- **Catégorie de poids de naissance** : fonction pure `classifyBirthWeight` avec les seuils de
+  `facility_settings`, toujours accompagnée de la règle appliquée et de la mention « pas un
+  diagnostic ».
+- **Droits** : saisie par le médecin et la sage-femme / l'infirmier ; lecture seule pour le compte
+  en lecture ; l'agent de saisie ne voit pas les données cliniques ; diagnostic clinique de
+  l'hospitalisation réservé au médecin (déclencheur), comme pour les consultations.
+- **Signes de danger** : catalogue global repris de la liste du cahier des charges, complétable par
+  l'établissement ; chaque évaluation (`record_danger_signs`) enregistre les signes évalués,
+  présents ou absents, sans réponse présélectionnée.
 
 ## Environnements
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
@@ -6,39 +7,31 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatAge, formatDate, RELATIONSHIP_LABELS, SEX_LABELS, STATUS_LABELS } from "@/features/patients/labels";
 import { formatPhone } from "@/features/patients/phone";
+import { classifyBirthWeight, CLASSIFICATION_NOTICE } from "@/features/clinical/birth-weight";
+import { formatGestationalAge } from "@/features/clinical/labels";
+import { logRecordAccess } from "@/features/patients/record-access";
 import { todayIso } from "@/features/patients/schemas";
+import { clinicalReaderFacilityIds } from "@/lib/auth/access";
 import { requireStaff } from "@/lib/auth/session";
-import { errorCode, logger } from "@/lib/security/logger";
 import { maskEmail, maskPhone } from "@/lib/security/mask";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 // Aucun nom dans le titre de l'onglet (historique, captures d'écran).
 export const metadata: Metadata = { title: "Dossier patient" };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export default async function PatientRecordPage({ params }: { params: Promise<{ id: string }> }) {
   const snapshot = await requireStaff();
   const { id } = await params;
-  if (!UUID.test(id)) notFound();
 
   const supabase = await createSupabaseServerClient();
-
-  // Journalisation AVANT toute lecture : si elle échoue, rien n'est affiché.
-  // La fonction répond de la même façon pour un dossier absent ou interdit.
-  const { error: logError } = await supabase.rpc("log_access", { p_patient_id: id, p_action: "read_record" });
-  if (logError) {
-    const code = errorCode(logError);
-    if (code === "42501") notFound();
-    logger.error({ event: "patients.read_log_failed", userId: snapshot.userId, errorCode: code });
-    throw new Error("Journalisation de la consultation impossible : dossier non affiché.");
-  }
+  // Journalisation AVANT toute lecture ; même réponse pour un dossier absent ou interdit.
+  await logRecordAccess(supabase, id, snapshot.userId);
 
   const [patientResult, guardiansResult, noticesResult] = await Promise.all([
     supabase
       .from("patients")
       .select(
-        "id, patient_number, last_name, first_name, sex, birth_date, birth_time, birth_place, status, archived_at, created_at, facilities(name)",
+        "id, facility_id, patient_number, last_name, first_name, sex, birth_date, birth_time, birth_place, status, archived_at, created_at, facilities(name)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -61,6 +54,12 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
   const guardians = guardiansResult.data ?? [];
   const notices = noticesResult.data ?? [];
   const today = todayIso();
+
+  // Résumé de naissance : lu sous RLS (soignants, lecture seule, accès accordé) ;
+  // un agent de saisie de l'établissement n'y a pas accès et ne voit pas la carte.
+  const memberHere = snapshot.roles.some((r) => r.facilityId === patient.facility_id);
+  const showClinical = !memberHere || clinicalReaderFacilityIds(snapshot.roles).includes(patient.facility_id);
+  const birth = showClinical ? await loadBirthSummary(supabase, id, patient.facility_id) : null;
 
   return (
     <>
@@ -134,6 +133,38 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           </CardContent>
         </Card>
 
+        {showClinical ? (
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>
+                <h2>Naissance</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <Details
+                rows={[
+                  ["Terme", formatGestationalAge(birth?.gaWeeks ?? null, birth?.gaDays ?? null)],
+                  [
+                    "Poids de naissance",
+                    birth?.weightG ? `${new Intl.NumberFormat("fr-FR").format(birth.weightG)} g` : "—",
+                  ],
+                  [
+                    "Catégorie de poids",
+                    birth?.classification ? `${birth.classification.label} (${birth.classification.rule})` : "—",
+                  ],
+                ]}
+              />
+              {birth?.classification ? <p className="text-muted-foreground text-xs">{CLASSIFICATION_NOTICE}</p> : null}
+              <Link
+                href={`/patients/${id}/naissance`}
+                className="text-primary text-sm underline underline-offset-4 hover:no-underline"
+              >
+                Traitement anténatal, accouchement, mensurations, signes de danger et hospitalisation
+              </Link>
+            </CardContent>
+          </Card>
+        ) : null}
+
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>
@@ -189,4 +220,44 @@ function Masked({ masked, full }: { masked: string; full: string }) {
       <span className="font-mono">{full}</span>
     </details>
   );
+}
+
+async function loadBirthSummary(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  patientId: string,
+  facilityId: string,
+) {
+  const [delivery, weight, settings] = await Promise.all([
+    supabase
+      .from("deliveries")
+      .select("gestational_age_weeks, gestational_age_days")
+      .eq("patient_id", patientId)
+      .maybeSingle(),
+    supabase
+      .from("measurements")
+      .select("raw_value")
+      .eq("patient_id", patientId)
+      .eq("context", "birth")
+      .eq("kind", "weight")
+      .maybeSingle(),
+    supabase
+      .from("facility_settings")
+      .select("lbw_threshold_g, vlbw_threshold_g, elbw_threshold_g")
+      .eq("facility_id", facilityId)
+      .maybeSingle(),
+  ]);
+  const weightG = weight.data ? Number(weight.data.raw_value) : null;
+  return {
+    gaWeeks: delivery.data?.gestational_age_weeks ?? null,
+    gaDays: delivery.data?.gestational_age_days ?? null,
+    weightG,
+    classification:
+      weightG !== null && settings.data
+        ? classifyBirthWeight(weightG, {
+            lbwG: settings.data.lbw_threshold_g,
+            vlbwG: settings.data.vlbw_threshold_g,
+            elbwG: settings.data.elbw_threshold_g,
+          })
+        : null,
+  };
 }
