@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.4 (phase 4). Ce document résume l'architecture validée ; le détail (schéma
+Version 0.5 (phase 5). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -178,6 +178,31 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
   activité partagée entre onglets, avertissement une minute avant ; la déconnexion révoque
   la session côté serveur. La minuterie s'exécute dans le navigateur (RA-16).
 - Réglages à faire dans le tableau de bord Supabase : `docs/exploitation/authentification.md`.
+
+### ADR-011 — Registre des patients : fonctions sous RLS, recherche en POST, consultation journalisée (phase 5)
+
+- **Fonctions de la base exécutées avec les droits de l'utilisateur** (`SECURITY INVOKER`,
+  migration `20261218000100`) : `search_patients`, `find_possible_duplicates`,
+  `create_patient_record`. La RLS s'applique comme pour une requête directe ; ces fonctions
+  n'ajoutent que des garde-fous (longueurs, échappement des caractères de recherche,
+  transaction unique). La liste des fonctions `SECURITY DEFINER` du schéma exposé ne change pas.
+- **Création atomique** : patient, responsable principal et remise de la notice d'information
+  sont enregistrés ensemble ou pas du tout. Le numéro de dossier reste attribué par la base.
+- **Doublons** : même établissement, même date de naissance et nom proche (similarité de
+  trigrammes). La base refuse la création (`WBDUP`) tant que l'utilisateur n'a pas confirmé
+  explicitement qu'il s'agit d'un autre enfant ; aucune fusion automatique, aucune recherche
+  dans un autre établissement (RA-20).
+- **Recherche** : envoyée en POST à une action serveur ; le texte recherché n'apparaît ni dans
+  l'URL ni dans les journaux (REQ-SEC-010). Seul paramètre d'URL du registre : l'identifiant
+  opaque d'un brouillon.
+- **Fiche patient** : `log_access('read_record')` est appelé **avant** toute lecture ; un échec
+  de journalisation empêche l'affichage ; un dossier inexistant ou interdit donne la même page
+  « introuvable ». Le titre de l'onglet ne contient aucun nom. Coordonnées masquées par défaut.
+- **Parcours de création** : identité → responsable → notice → vérification ; la case de remise
+  de la notice n'est jamais cochée par défaut et cite la version approuvée en vigueur. Les
+  brouillons sont gardés en base (auteur seul, 30 jours), jamais dans le navigateur. Les étapes
+  cliniques (anténatal, accouchement, mensurations, signes de danger, hospitalisation) arrivent
+  en phase 6.
 
 ## Environnements
 

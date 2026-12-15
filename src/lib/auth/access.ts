@@ -100,3 +100,11 @@ export function hasRole(roles: readonly StaffRole[], wanted: readonly AppRole[])
 export function adminFacilityIds(roles: readonly StaffRole[]): string[] {
   return [...new Set(roles.filter((r) => r.role === "admin").map((r) => r.facilityId))];
 }
+
+/** Rôles autorisés à créer et modifier l'identité d'un patient (politique RLS patients_insert). */
+export const IDENTITY_WRITER_ROLES: readonly AppRole[] = ["admin", "medecin", "sage_femme_infirmier", "agent_saisie"];
+
+/** Établissements où l'utilisateur peut créer un dossier patient. */
+export function identityWriterFacilityIds(roles: readonly StaffRole[]): string[] {
+  return [...new Set(roles.filter((r) => IDENTITY_WRITER_ROLES.includes(r.role)).map((r) => r.facilityId))];
+}

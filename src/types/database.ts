@@ -2,6 +2,8 @@
  * Types de la base Supabase, générés depuis le projet de développement (schéma public).
  * À régénérer après chaque migration : outil MCP Supabase generate_typescript_types
  * ou « supabase gen types typescript --project-id <ref> ». Ne pas modifier à la main.
+ * Exception temporaire : les fonctions de la migration 20261218000100 (registre)
+ * sont ajoutées à la main tant que cette migration n'est pas appliquée en dev.
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -2790,6 +2792,50 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_patient_record: {
+        Args: {
+          p_birth_date: string;
+          p_birth_place?: string;
+          p_birth_time?: string;
+          p_draft_id?: string;
+          p_duplicates_acknowledged?: boolean;
+          p_facility_id: string;
+          p_first_name?: string;
+          p_guardian_address?: string;
+          p_guardian_email?: string;
+          p_guardian_first_name?: string;
+          p_guardian_last_name: string;
+          p_guardian_phone?: string;
+          p_guardian_phone_secondary?: string;
+          p_guardian_relationship: Database["public"]["Enums"]["guardian_relationship"];
+          p_guardian_relationship_detail?: string;
+          p_last_name: string;
+          p_notice_delivered_on?: string;
+          p_notice_document_id?: string;
+          p_sex: Database["public"]["Enums"]["patient_sex"];
+        };
+        Returns: {
+          patient_id: string;
+          patient_number: string;
+        }[];
+      };
+      find_possible_duplicates: {
+        Args: {
+          p_birth_date: string;
+          p_facility_id: string;
+          p_first_name: string;
+          p_last_name: string;
+        };
+        Returns: {
+          archived_at: string;
+          birth_date: string;
+          first_name: string;
+          id: string;
+          last_name: string;
+          patient_number: string;
+          sex: Database["public"]["Enums"]["patient_sex"];
+        }[];
+      };
       log_access: {
         Args: {
           p_action: Database["public"]["Enums"]["audit_action"];
@@ -2808,6 +2854,25 @@ export type Database = {
           p_set: string;
         };
         Returns: string;
+      };
+      search_patients: {
+        Args: {
+          p_include_archived?: boolean;
+          p_limit?: number;
+          p_query: string;
+          p_status?: Database["public"]["Enums"]["patient_status"];
+        };
+        Returns: {
+          archived_at: string;
+          birth_date: string;
+          facility_id: string;
+          first_name: string;
+          id: string;
+          last_name: string;
+          patient_number: string;
+          sex: Database["public"]["Enums"]["patient_sex"];
+          status: Database["public"]["Enums"]["patient_status"];
+        }[];
       };
     };
     Enums: {

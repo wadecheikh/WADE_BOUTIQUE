@@ -38,7 +38,15 @@ test.describe("REQ-SEC-003 / REQ-UX-001 Socle de l'application", () => {
 
 test.describe("REQ-SEC-007 / REQ-SEC-015 Espace authentifié", () => {
   test("@critique sans session, toute page de l'application renvoie vers la connexion", async ({ page }) => {
-    for (const path of ["/", "/tableau-de-bord", "/patients", "/patients/nouveau", "/rendez-vous", "/administration"]) {
+    for (const path of [
+      "/",
+      "/tableau-de-bord",
+      "/patients",
+      "/patients/nouveau",
+      "/patients/00000000-0000-4000-8000-000000000000",
+      "/rendez-vous",
+      "/administration",
+    ]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/connexion(\?|$)/);
     }

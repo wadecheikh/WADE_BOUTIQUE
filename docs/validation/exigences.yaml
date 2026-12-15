@@ -1,4 +1,4 @@
-# Registre des exigences — version 0.4 (phase 4, authentification)
+# Registre des exigences — version 0.5 (phase 5, registre des patients)
 #
 # Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
 # responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
@@ -147,8 +147,13 @@
   critere_acceptation: "Aucun nom ni téléphone dans une URL de l'application"
   responsable_validation: "Auditeur sécurité indépendant"
   phase: 5
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves:
+    [
+      src/features/patients/actions.ts,
+      src/features/patients/components/patient-search.tsx,
+      tests/unit/patients/registre.test.ts,
+    ]
   resultat: non_teste
   date: null
   version_app: null
@@ -233,6 +238,35 @@
   phase: 4
   statut_impl: implemente
   preuves: [src/components/auth/inactivity-guard.tsx, src/features/auth/actions.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-017
+  exigence: "Toute consultation d'une fiche patient est journalisée avant l'affichage ; si la journalisation échoue, rien n'est affiché ; même réponse pour un dossier absent ou interdit"
+  source: "Cahier des charges (règles de sécurité : journaliser les accès)"
+  risque: eleve
+  critere_acceptation: "Une ouverture de fiche produit une entrée read_record (dédupliquée sur 15 minutes) ; un identifiant inconnu ou interdit renvoie la même page « introuvable »"
+  responsable_validation: "Auditeur sécurité indépendant"
+  phase: 5
+  statut_impl: implemente
+  preuves: ["src/app/(app)/patients/[id]/page.tsx", supabase/tests/pgtap/090_registre.test.sql]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-SEC-018
+  exigence: "Création d'un dossier en une seule transaction (patient, responsable principal, notice) sous les droits de l'utilisateur ; dossier proche signalé et création bloquée sans confirmation explicite ; aucune fusion automatique"
+  source: "Cahier des charges §5 (registre), §13 (qualité des données)"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 090 et tests de composants verts ; revue du parcours par les utilisateurs"
+  responsable_validation: "Pédiatre référent"
+  phase: 5
+  statut_impl: implemente
+  preuves:
+    [supabase/migrations/20261218000100_registre_patients.sql, src/features/patients/components/new-patient-wizard.tsx]
   resultat: non_teste
   date: null
   version_app: null
@@ -443,8 +477,13 @@
   critere_acceptation: "TST-JUR-01 vert"
   responsable_validation: "Responsable de la protection des données"
   phase: 5
-  statut_impl: planifie
-  preuves: []
+  statut_impl: implemente
+  preuves:
+    [
+      supabase/migrations/20261218000100_registre_patients.sql,
+      supabase/tests/pgtap/090_registre.test.sql,
+      "src/app/(app)/patients/[id]/page.tsx",
+    ]
   resultat: non_teste
   date: null
   version_app: null

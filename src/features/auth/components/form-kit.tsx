@@ -3,24 +3,33 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Info } from "lucide-react";
 import { startTransition, useActionState, useId, useRef, type ComponentProps, type FormEvent } from "react";
-import { useForm, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
+import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import type { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { INITIAL_FORM_STATE, type FormState } from "@/features/auth/schemas";
 
-type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
+type Action<St extends FormState> = (prev: St, formData: FormData) => Promise<St>;
 
 /**
  * Formulaire validé dans le navigateur (React Hook Form + Zod), puis envoyé à une
  * action serveur qui revalide. Les champs gardent leur attribut `name` : le
  * formulaire fonctionne aussi sans JavaScript (l'action serveur valide seule).
  */
-export function useActionForm<S extends z.ZodType<FieldValues, FieldValues>>(schema: S, action: Action) {
-  const [state, formAction, pending] = useActionState(action, INITIAL_FORM_STATE);
+export function useActionForm<S extends z.ZodType<FieldValues, FieldValues>, St extends FormState = FormState>(
+  schema: S,
+  action: Action<St>,
+  initialState: St = INITIAL_FORM_STATE as St,
+  defaultValues?: DefaultValues<z.input<S>>,
+) {
+  const [state, formAction, pending] = useActionState<St, FormData>(action, initialState as Awaited<St>);
   const formRef = useRef<HTMLFormElement>(null);
-  const form = useForm<z.input<S>, unknown, z.output<S>>({ resolver: zodResolver(schema), mode: "onTouched" });
+  const form = useForm<z.input<S>, unknown, z.output<S>>({
+    resolver: zodResolver(schema),
+    mode: "onTouched",
+    defaultValues,
+  });
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
