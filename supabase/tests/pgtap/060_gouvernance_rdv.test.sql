@@ -34,7 +34,7 @@ select throws_ok($$ insert into public.appointments (patient_id, professional_id
 select throws_ok($$ insert into public.appointments (patient_id, professional_id, start_at, end_at, backdated_reason)
                     values (tests.uid('patient2_A'), tests.uid('u_fixture'), timestamptz '2026-03-01 09:15+00', timestamptz '2026-03-01 09:45+00', 'saisie de test') $$,
   '23P01', null, 'chevauchement d''agenda refusé par la base');
-update public.appointments set status = 'annule' where id = tests.uid('appt_A');
+update public.appointments set status = 'annule', cancel_reason = 'annulation de test' where id = tests.uid('appt_A');
 select is((select count(*)::int from public.appointment_events where appointment_id = tests.uid('appt_A')), 2,
   'historique du rendez-vous : création puis changement de statut');
 

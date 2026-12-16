@@ -86,6 +86,7 @@ Règles transversales :
 | Table | Lecture | Création | Modification | Suppression | Remarque |
 |---|---|---|---|---|---|
 | `appointments` | `medecin` `sf` `lecture` `multi` `agent_sched` | `medecin` `multi` `agent_sched` | `medecin` `multi` `agent_sched` | — |  |
+| `reminder_consents` | `admin` `medecin` `sf` `agent` `agent_sched` `lecture` `multi` | `admin` `medecin` `sf` `agent` `agent_sched` `multi` | `admin` `medecin` `sf` `agent` `agent_sched` `multi` | — | Consentement au rappel par responsable et par canal ; seul le retrait est modifiable. |
 | `appointment_events` | `medecin` `sf` `lecture` `multi` `agent_sched` | — | — | — |  |
 
 ### Référentiels de croissance

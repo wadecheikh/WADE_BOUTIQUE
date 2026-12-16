@@ -200,6 +200,13 @@ export const TABLES: Record<string, TableSpec> = {
     allowed: { select: APPOINTMENT_READERS, insert: SCHEDULERS, update: SCHEDULERS, delete: none },
     insertOverrides: { start_at: "2099-01-01T09:00:00Z", end_at: "2099-01-01T09:30:00Z", backdated_reason: null },
   },
+  reminder_consents: {
+    family: "Rendez-vous",
+    scopes: scoped,
+    allowed: { select: MEMBERS, insert: IDENTITY_WRITERS, update: IDENTITY_WRITERS, delete: none },
+    insertOverrides: { channel: "email" },
+    note: "Consentement au rappel par responsable et par canal ; seul le retrait est modifiable.",
+  },
   appointment_events: {
     family: "Rendez-vous",
     scopes: scoped,

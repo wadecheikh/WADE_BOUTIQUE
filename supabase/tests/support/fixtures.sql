@@ -76,6 +76,8 @@ begin
          (p2, fac, 'x', 'FICTIF', 'Patient deux', 'masculin', date '2026-02-20');
   insert into public.guardians (id, patient_id, relationship, last_name, first_name, phone_e164, is_primary)
   values (tests.uid('guardian_' || k), p1, 'mere', 'FICTIF', 'Responsable', '+221770000000', true);
+  insert into public.reminder_consents (id, patient_id, guardian_id, channel, collection_method)
+  values (tests.uid('rconsent_' || k), p1, tests.uid('guardian_' || k), 'sms', 'oral');
   insert into public.patient_drafts (id, owner_id, facility_id, payload)
   values (tests.uid('draft_' || k), owner, fac, '{"etape":"A"}');
 
@@ -143,6 +145,7 @@ begin
     ('clinical_documents', k, tests.uid('doc_' || k)::text), ('growth_results', k, tests.uid('gres_' || k)::text),
     ('record_versions', k, (select max(id)::text from public.record_versions where record_id = tests.uid('measure_' || k))),
     ('appointments', k, tests.uid('appt_' || k)::text),
+    ('reminder_consents', k, tests.uid('rconsent_' || k)::text),
     ('appointment_events', k, (select min(id)::text from public.appointment_events where appointment_id = tests.uid('appt_' || k))),
     ('audit_logs', k, (select min(id)::text from public.audit_logs where patient_id = p1)),
     ('governance_documents', k, tests.uid('gdoc_' || k)::text), ('go_live_approvals', k, tests.uid('golive_' || k)::text),
