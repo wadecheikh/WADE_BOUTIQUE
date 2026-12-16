@@ -2,11 +2,6 @@
  * Types de la base Supabase, générés depuis le projet de développement (schéma public).
  * À régénérer après chaque migration : outil MCP Supabase generate_typescript_types
  * ou « supabase gen types typescript --project-id <ref> ». Ne pas modifier à la main.
- *
- * Exception temporaire : reminder_consents, reminder_channel, les nouvelles colonnes
- * de appointments et appointment_events, save_appointment, reschedule_appointment et
- * list_appointment_professionals sont écrits à la main tant que la migration
- * 20261223000100_rendez_vous_module n'est pas appliquée en dev (RA-43).
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -2717,6 +2712,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      record_versions: {
+        Row: {
+          changed_at: string;
+          changed_by: string | null;
+          facility_id: string;
+          id: number;
+          patient_id: string;
+          previous_data: NonNullable<Json>;
+          record_id: string;
+          sensitivity: string;
+          source_table: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          changed_by?: string | null;
+          facility_id: string;
+          id?: never;
+          patient_id: string;
+          previous_data: NonNullable<Json>;
+          record_id: string;
+          sensitivity: string;
+          source_table: string;
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string | null;
+          facility_id?: string;
+          id?: never;
+          patient_id?: string;
+          previous_data?: NonNullable<Json>;
+          record_id?: string;
+          sensitivity?: string;
+          source_table?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "record_versions_facility_id_fkey";
+            columns: ["facility_id"];
+            isOneToOne: false;
+            referencedRelation: "facilities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "record_versions_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       reminder_consents: {
         Row: {
           channel: Database["public"]["Enums"]["reminder_channel"];
@@ -2787,58 +2834,6 @@ export type Database = {
           },
           {
             foreignKeyName: "reminder_consents_patient_id_fkey";
-            columns: ["patient_id"];
-            isOneToOne: false;
-            referencedRelation: "patients";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      record_versions: {
-        Row: {
-          changed_at: string;
-          changed_by: string | null;
-          facility_id: string;
-          id: number;
-          patient_id: string;
-          previous_data: NonNullable<Json>;
-          record_id: string;
-          sensitivity: string;
-          source_table: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          changed_at?: string;
-          changed_by?: string | null;
-          facility_id: string;
-          id?: never;
-          patient_id: string;
-          previous_data: NonNullable<Json>;
-          record_id: string;
-          sensitivity: string;
-          source_table: string;
-        };
-        Update: {
-          changed_at?: string;
-          changed_by?: string | null;
-          facility_id?: string;
-          id?: never;
-          patient_id?: string;
-          previous_data?: NonNullable<Json>;
-          record_id?: string;
-          sensitivity?: string;
-          source_table?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "record_versions_facility_id_fkey";
-            columns: ["facility_id"];
-            isOneToOne: false;
-            referencedRelation: "facilities";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "record_versions_patient_id_fkey";
             columns: ["patient_id"];
             isOneToOne: false;
             referencedRelation: "patients";
@@ -3138,25 +3133,6 @@ export type Database = {
         };
         Returns: string;
       };
-      save_birth_measurements: {
-        Args: {
-          p_apgar_1?: number;
-          p_apgar_10?: number;
-          p_apgar_5?: number;
-          p_chest_circumference_cm?: number;
-          p_confirm_unusual?: boolean;
-          p_head_circumference_cm?: number;
-          p_length_cm?: number;
-          p_muac_cm?: number;
-          p_patient_id: string;
-          p_temperature_celsius?: number;
-          p_weight_g?: number;
-        };
-        Returns: {
-          flagged: boolean;
-          kind: Database["public"]["Enums"]["measurement_kind"];
-        }[];
-      };
       save_appointment: {
         Args: {
           p_appointment_id?: string;
@@ -3175,6 +3151,25 @@ export type Database = {
           p_status?: Database["public"]["Enums"]["appointment_status"];
         };
         Returns: string;
+      };
+      save_birth_measurements: {
+        Args: {
+          p_apgar_1?: number;
+          p_apgar_10?: number;
+          p_apgar_5?: number;
+          p_chest_circumference_cm?: number;
+          p_confirm_unusual?: boolean;
+          p_head_circumference_cm?: number;
+          p_length_cm?: number;
+          p_muac_cm?: number;
+          p_patient_id: string;
+          p_temperature_celsius?: number;
+          p_weight_g?: number;
+        };
+        Returns: {
+          flagged: boolean;
+          kind: Database["public"]["Enums"]["measurement_kind"];
+        }[];
       };
       save_consultation: {
         Args: {
