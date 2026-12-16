@@ -130,3 +130,23 @@ export function clinicalWriterFacilityIds(roles: readonly StaffRole[]): string[]
 export function physicianFacilityIds(roles: readonly StaffRole[]): string[] {
   return facilitiesWith(roles, ["medecin"]);
 }
+
+/** Établissements où l'utilisateur lit l'agenda (private.appointment_reader_facilities). */
+export function appointmentReaderFacilityIds(roles: readonly StaffRole[]): string[] {
+  return [
+    ...new Set(
+      roles
+        .filter((r) => ["medecin", "sage_femme_infirmier", "lecture_seule"].includes(r.role) || schedules(r))
+        .map((r) => r.facilityId),
+    ),
+  ];
+}
+
+function schedules(r: StaffRole): boolean {
+  return r.role === "medecin" || (["sage_femme_infirmier", "agent_saisie"].includes(r.role) && r.canSchedule);
+}
+
+/** Établissements où l'utilisateur planifie (private.scheduling_facilities). */
+export function schedulingFacilityIds(roles: readonly StaffRole[]): string[] {
+  return [...new Set(roles.filter(schedules).map((r) => r.facilityId))];
+}

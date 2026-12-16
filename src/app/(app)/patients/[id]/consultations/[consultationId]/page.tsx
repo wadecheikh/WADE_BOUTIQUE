@@ -19,7 +19,12 @@ import { FEEDING_MODE_LABELS, formatGestationalAge } from "@/features/clinical/l
 import { ageAtDate, formatAgeDays } from "@/features/clinical/lbw-timeline";
 import { formatDate, SEX_LABELS } from "@/features/patients/labels";
 import { logRecordAccess } from "@/features/patients/record-access";
-import { clinicalReaderFacilityIds, clinicalWriterFacilityIds, physicianFacilityIds } from "@/lib/auth/access";
+import {
+  clinicalReaderFacilityIds,
+  clinicalWriterFacilityIds,
+  physicianFacilityIds,
+  schedulingFacilityIds,
+} from "@/lib/auth/access";
 import { requireStaff } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -65,6 +70,7 @@ export default async function ConsultationPage({
 
   const canWrite = clinicalWriterFacilityIds(snapshot.roles).includes(patient.facility_id) && !c.archived_at;
   const isPhysician = physicianFacilityIds(snapshot.roles).includes(patient.facility_id);
+  const canSchedule = schedulingFacilityIds(snapshot.roles).includes(patient.facility_id) && !c.archived_at;
   const [delivery, measures, documents, rules, clinicians] = await Promise.all([
     supabase
       .from("deliveries")
@@ -222,8 +228,18 @@ export default async function ConsultationPage({
 
       <div className="mt-6 grid gap-6 print:hidden">
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="flex flex-wrap items-center gap-4 pt-6">
             <PrintRecord patientId={id} document="fiche_consultation" contextId={c.id} label="Imprimer la fiche" />
+            {canSchedule ? (
+              <Link
+                href={`/rendez-vous/nouveau?patient=${id}&consultation=${c.id}`}
+                className="text-primary text-sm underline underline-offset-4 hover:no-underline"
+              >
+                {c.next_appointment_on
+                  ? `Programmer le prochain rendez-vous (${formatDate(c.next_appointment_on)})`
+                  : "Programmer un rendez-vous"}
+              </Link>
+            ) : null}
           </CardContent>
         </Card>
         {canWrite ? (

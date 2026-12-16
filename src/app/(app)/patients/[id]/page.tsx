@@ -11,7 +11,9 @@ import { classifyBirthWeight, CLASSIFICATION_NOTICE } from "@/features/clinical/
 import { formatGestationalAge, LBW_FOLLOWUP_KIND_LABELS } from "@/features/clinical/labels";
 import { logRecordAccess } from "@/features/patients/record-access";
 import { todayIso } from "@/features/patients/schemas";
-import { clinicalReaderFacilityIds } from "@/lib/auth/access";
+import { formatLongDay } from "@/features/appointments/model";
+import { appointmentReaderFacilityIds, clinicalReaderFacilityIds, schedulingFacilityIds } from "@/lib/auth/access";
+import { safeTimeZone, zonedParts } from "@/lib/time/zone";
 import { requireStaff } from "@/lib/auth/session";
 import { maskEmail, maskPhone } from "@/lib/security/mask";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -31,7 +33,7 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
     supabase
       .from("patients")
       .select(
-        "id, facility_id, patient_number, last_name, first_name, sex, birth_date, birth_time, birth_place, status, archived_at, created_at, facilities(name)",
+        "id, facility_id, patient_number, last_name, first_name, sex, birth_date, birth_time, birth_place, status, archived_at, created_at, facilities(name, timezone)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -60,6 +62,23 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
   const memberHere = snapshot.roles.some((r) => r.facilityId === patient.facility_id);
   const showClinical = !memberHere || clinicalReaderFacilityIds(snapshot.roles).includes(patient.facility_id);
   const birth = showClinical ? await loadBirthSummary(supabase, id, patient.facility_id) : null;
+
+  // Prochain rendez-vous (lecteurs de l'agenda), à l'heure de l'établissement.
+  const canReadAppointments = appointmentReaderFacilityIds(snapshot.roles).includes(patient.facility_id);
+  const canSchedule = schedulingFacilityIds(snapshot.roles).includes(patient.facility_id);
+  const { data: upcoming } = canReadAppointments
+    ? await supabase
+        .from("appointments")
+        .select("start_at")
+        .eq("patient_id", id)
+        .in("status", ["planifie", "confirme"])
+        .gte("start_at", new Date().toISOString())
+        .order("start_at")
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const facilityTz = safeTimeZone(patient.facilities?.timezone);
+  const nextAppointment = upcoming ? zonedParts(upcoming.start_at, facilityTz) : null;
 
   return (
     <>
@@ -236,6 +255,39 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
             </CardContent>
           </Card>
         ) : null}
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>
+              <h2>Rendez-vous</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <p className="text-sm">
+              {nextAppointment
+                ? `Prochain rendez-vous : ${formatLongDay(nextAppointment.date)} à ${nextAppointment.time}.`
+                : canReadAppointments
+                  ? "Aucun rendez-vous à venir."
+                  : "Consentement aux rappels des responsables."}
+            </p>
+            <span className="flex flex-wrap gap-4">
+              <Link
+                href={`/patients/${id}/rendez-vous`}
+                className="text-primary text-sm underline underline-offset-4 hover:no-underline"
+              >
+                {canReadAppointments ? "Rendez-vous et consentement aux rappels" : "Consentement aux rappels"}
+              </Link>
+              {canSchedule && !patient.archived_at ? (
+                <Link
+                  href={`/rendez-vous/nouveau?patient=${id}`}
+                  className="text-primary text-sm underline underline-offset-4 hover:no-underline"
+                >
+                  Nouveau rendez-vous
+                </Link>
+              ) : null}
+            </span>
+          </CardContent>
+        </Card>
 
         <Card className="lg:col-span-2">
           <CardHeader>

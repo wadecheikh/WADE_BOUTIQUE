@@ -2,6 +2,11 @@
  * Types de la base Supabase, générés depuis le projet de développement (schéma public).
  * À régénérer après chaque migration : outil MCP Supabase generate_typescript_types
  * ou « supabase gen types typescript --project-id <ref> ». Ne pas modifier à la main.
+ *
+ * Exception temporaire : reminder_consents, reminder_channel, les nouvelles colonnes
+ * de appointments et appointment_events, save_appointment, reschedule_appointment et
+ * list_appointment_professionals sont écrits à la main tant que la migration
+ * 20261223000100_rendez_vous_module n'est pas appliquée en dev (RA-43).
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -17,6 +22,7 @@ export type Database = {
         Row: {
           actor_id: string | null;
           appointment_id: string;
+          changed_fields: string[] | null;
           event: string;
           facility_id: string;
           id: number;
@@ -31,6 +37,7 @@ export type Database = {
         Insert: {
           actor_id?: string | null;
           appointment_id: string;
+          changed_fields?: string[] | null;
           event: string;
           facility_id: string;
           id?: never;
@@ -44,6 +51,7 @@ export type Database = {
         Update: {
           actor_id?: string | null;
           appointment_id?: string;
+          changed_fields?: string[] | null;
           event?: string;
           facility_id?: string;
           id?: never;
@@ -81,6 +89,7 @@ export type Database = {
       appointments: {
         Row: {
           backdated_reason: string | null;
+          cancel_reason: string | null;
           category: string;
           created_at: string;
           created_by: string | null;
@@ -90,6 +99,9 @@ export type Database = {
           internal_notes: string | null;
           patient_id: string;
           professional_id: string | null;
+          reason: string | null;
+          reminder_channel: Database["public"]["Enums"]["reminder_channel"];
+          reminder_guardian_id: string | null;
           rescheduled_from: string | null;
           service_id: string | null;
           start_at: string;
@@ -100,6 +112,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           backdated_reason?: string | null;
+          cancel_reason?: string | null;
           category?: string;
           created_at?: string;
           created_by?: string | null;
@@ -109,6 +122,9 @@ export type Database = {
           internal_notes?: string | null;
           patient_id: string;
           professional_id?: string | null;
+          reason?: string | null;
+          reminder_channel?: Database["public"]["Enums"]["reminder_channel"];
+          reminder_guardian_id?: string | null;
           rescheduled_from?: string | null;
           service_id?: string | null;
           start_at: string;
@@ -118,6 +134,7 @@ export type Database = {
         };
         Update: {
           backdated_reason?: string | null;
+          cancel_reason?: string | null;
           category?: string;
           created_at?: string;
           created_by?: string | null;
@@ -127,6 +144,9 @@ export type Database = {
           internal_notes?: string | null;
           patient_id?: string;
           professional_id?: string | null;
+          reason?: string | null;
+          reminder_channel?: Database["public"]["Enums"]["reminder_channel"];
+          reminder_guardian_id?: string | null;
           rescheduled_from?: string | null;
           service_id?: string | null;
           start_at?: string;
@@ -154,6 +174,13 @@ export type Database = {
             columns: ["professional_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_reminder_guardian_id_fkey";
+            columns: ["reminder_guardian_id"];
+            isOneToOne: false;
+            referencedRelation: "guardians";
             referencedColumns: ["id"];
           },
           {
@@ -2690,6 +2717,83 @@ export type Database = {
         };
         Relationships: [];
       };
+      reminder_consents: {
+        Row: {
+          channel: Database["public"]["Enums"]["reminder_channel"];
+          collection_method: string;
+          created_at: string;
+          created_by: string | null;
+          facility_id: string;
+          granted_at: string;
+          guardian_id: string;
+          id: string;
+          patient_id: string;
+          purpose: string;
+          recorded_by: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database["public"]["Enums"]["reminder_channel"];
+          collection_method: string;
+          created_at?: string;
+          created_by?: string | null;
+          facility_id: string;
+          granted_at?: string;
+          guardian_id: string;
+          id?: string;
+          patient_id: string;
+          purpose?: string;
+          recorded_by?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          withdrawn_at?: string | null;
+          withdrawn_by?: string | null;
+        };
+        Update: {
+          channel?: Database["public"]["Enums"]["reminder_channel"];
+          collection_method?: string;
+          created_at?: string;
+          created_by?: string | null;
+          facility_id?: string;
+          granted_at?: string;
+          guardian_id?: string;
+          id?: string;
+          patient_id?: string;
+          purpose?: string;
+          recorded_by?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          withdrawn_at?: string | null;
+          withdrawn_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reminder_consents_facility_id_fkey";
+            columns: ["facility_id"];
+            isOneToOne: false;
+            referencedRelation: "facilities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reminder_consents_guardian_id_fkey";
+            columns: ["guardian_id"];
+            isOneToOne: false;
+            referencedRelation: "guardians";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reminder_consents_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       record_versions: {
         Row: {
           changed_at: string;
@@ -2966,6 +3070,14 @@ export type Database = {
           sex: Database["public"]["Enums"]["patient_sex"];
         }[];
       };
+      list_appointment_professionals: {
+        Args: { p_facility_id: string };
+        Returns: {
+          display_name: string;
+          id: string;
+          role: Database["public"]["Enums"]["app_role"];
+        }[];
+      };
       list_facility_clinicians: {
         Args: { p_facility_id: string };
         Returns: {
@@ -3015,6 +3127,17 @@ export type Database = {
         };
         Returns: string;
       };
+      reschedule_appointment: {
+        Args: {
+          p_appointment_id: string;
+          p_confirm_patient_overlap?: boolean;
+          p_end_at: string;
+          p_keep_professional?: boolean;
+          p_professional_id?: string;
+          p_start_at: string;
+        };
+        Returns: string;
+      };
       save_birth_measurements: {
         Args: {
           p_apgar_1?: number;
@@ -3033,6 +3156,25 @@ export type Database = {
           flagged: boolean;
           kind: Database["public"]["Enums"]["measurement_kind"];
         }[];
+      };
+      save_appointment: {
+        Args: {
+          p_appointment_id?: string;
+          p_backdated_reason?: string;
+          p_category?: string;
+          p_confirm_patient_overlap?: boolean;
+          p_end_at: string;
+          p_internal_notes?: string;
+          p_patient_id: string;
+          p_professional_id?: string;
+          p_reason?: string;
+          p_reminder_channel?: Database["public"]["Enums"]["reminder_channel"];
+          p_reminder_guardian_id?: string;
+          p_service_id?: string;
+          p_start_at: string;
+          p_status?: Database["public"]["Enums"]["appointment_status"];
+        };
+        Returns: string;
       };
       save_consultation: {
         Args: {
@@ -3172,6 +3314,7 @@ export type Database = {
       patient_sex: "feminin" | "masculin" | "indetermine";
       patient_status: "actif" | "transfere" | "perdu_de_vue" | "sorti" | "decede";
       quality_flag_status: "ouvert" | "confirme" | "corrige";
+      reminder_channel: "aucun" | "email" | "sms";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -3380,6 +3523,7 @@ export const Constants = {
       patient_sex: ["feminin", "masculin", "indetermine"],
       patient_status: ["actif", "transfere", "perdu_de_vue", "sorti", "decede"],
       quality_flag_status: ["ouvert", "confirme", "corrige"],
+      reminder_channel: ["aucun", "email", "sms"],
     },
   },
 } as const;
