@@ -1,4 +1,4 @@
-# Registre des exigences — version 0.9 (phase 8, courbes de croissance)
+# Registre des exigences — version 1.0 (phase 9, rendez-vous)
 #
 # Champs : id, exigence, source, risque (critique|eleve|moyen|faible), critere_acceptation,
 # responsable_validation, phase, statut_impl (planifie|implemente), preuves, resultat
@@ -550,6 +550,102 @@
   phase: 3b
   statut_impl: implemente
   preuves: [scripts/growth/lib/reference-cases.ts, tests/unit/growth/reference-cases.test.ts]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+# --- Rendez-vous -------------------------------------------------------------------
+- id: REQ-RDV-001
+  exigence: "Rendez-vous : patient, professionnel (soignant actif de l'établissement), établissement et service, date et heure dans le fuseau de l'établissement, durée, type (catégorie neutre), motif interne, notes, statut, canal de rappel ; création et modification réservées au médecin et aux personnes autorisées à planifier"
+  source: "Cahier des charges §10, §11 (fuseau)"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 140 et unitaires verts ; revue fonctionnelle par l'établissement"
+  responsable_validation: "Établissement (cadre de santé)"
+  phase: 9
+  statut_impl: implemente
+  preuves:
+    [
+      supabase/migrations/20261223000100_rendez_vous_module.sql,
+      src/features/appointments/actions.ts,
+      src/lib/time/zone.ts,
+      supabase/tests/pgtap/140_rendez_vous.test.sql,
+      tests/unit/appointments/model.test.ts,
+    ]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-RDV-002
+  exigence: "Agenda jour, semaine, mois et liste, et rendez-vous depuis le dossier patient ; filtres par professionnel, service et statut ; listes réduites au nom, à l'initiale du prénom et au numéro de dossier"
+  source: "Cahier des charges §10, §13 (masquage)"
+  risque: moyen
+  critere_acceptation: "Tests unitaires verts ; revue de l'affichage par l'établissement"
+  responsable_validation: "Établissement (cadre de santé)"
+  phase: 9
+  statut_impl: implemente
+  preuves:
+    [
+      "src/app/(app)/rendez-vous/page.tsx",
+      src/features/appointments/components/agenda-views.tsx,
+      tests/unit/appointments/model.test.ts,
+    ]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-RDV-003
+  exigence: "Conflit d'horaire du professionnel refusé par la base, sans révéler l'autre rendez-vous ; chevauchement pour le même patient soumis à confirmation explicite, jamais présélectionnée"
+  source: "Cahier des charges §10"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 140 verts"
+  responsable_validation: "Établissement (cadre de santé)"
+  phase: 9
+  statut_impl: implemente
+  preuves: [supabase/migrations/20261223000100_rendez_vous_module.sql, supabase/tests/pgtap/140_rendez_vous.test.sql]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-RDV-004
+  exigence: "Statuts planifié, confirmé, réalisé, annulé, reporté, absent : transitions contrôlées par la base ; annulation motivée ; absence et réalisation seulement après l'heure ; report par un nouveau rendez-vous relié ; confirmation avant annulation ou absence ; historique des changements (auteur, date, noms des champs, sans valeurs) ; aucune suppression"
+  source: "Cahier des charges §10, §15 (confirmation des actions critiques)"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 140 et unitaires verts"
+  responsable_validation: "Établissement (cadre de santé)"
+  phase: 9
+  statut_impl: implemente
+  preuves:
+    [
+      supabase/migrations/20261223000100_rendez_vous_module.sql,
+      "src/app/(app)/rendez-vous/[id]/page.tsx",
+      supabase/tests/pgtap/140_rendez_vous.test.sql,
+      tests/unit/appointments/model.test.ts,
+    ]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
+- id: REQ-RDV-005
+  exigence: "Consentement au rappel par responsable et par canal, daté, attribué à la personne qui l'a saisi, jamais présumé (case non cochée par défaut), retiré sans effacement et journalisé ; un canal de rappel n'est accepté qu'avec un consentement actif et une coordonnée pour ce canal ; aucun envoi dans cette phase"
+  source: "Cahier des charges §11, notifications (consentement)"
+  risque: critique
+  critere_acceptation: "Tests pgTAP 140, matrice RLS et tests unitaires verts ; revue par le responsable de la protection des données"
+  responsable_validation: "Responsable de la protection des données"
+  phase: 9
+  statut_impl: implemente
+  preuves:
+    [
+      supabase/migrations/20261223000100_rendez_vous_module.sql,
+      "src/app/(app)/patients/[id]/rendez-vous/page.tsx",
+      supabase/tests/pgtap/140_rendez_vous.test.sql,
+      tests/unit/appointments/model.test.ts,
+      supabase/tests/rls/matrix.ts,
+    ]
   resultat: non_teste
   date: null
   version_app: null

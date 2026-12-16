@@ -1,6 +1,6 @@
 # Architecture — Dossier pédiatrique
 
-Version 0.9 (phase 8). Ce document résume l'architecture validée ; le détail (schéma
+Version 1.0 (phase 9). Ce document résume l'architecture validée ; le détail (schéma
 relationnel, RLS, notifications, gouvernance) est versionné au fil des phases.
 
 ## Pile technique
@@ -300,6 +300,43 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
   (nom, éditeur, version, code) et avertissement clinique sur la page et à l'impression.
 - **Impression** : même composant que la fiche de consultation (`PrintRecord`), motif obligatoire
   journalisé (`print`, document `courbes_croissance`).
+
+### ADR-016 — Rendez-vous (phase 9)
+
+- **Schéma** (migration `20261223000100`) : `appointments` reçoit un motif interne (`reason`,
+  jamais repris dans un rappel), un motif d'annulation obligatoire pour « annulé », un canal de
+  rappel (`aucun`, `email`, `sms`) et le responsable destinataire. Le type reste une catégorie
+  neutre (`suivi`, `controle`, `premiere_visite`, `autre`). La durée est la différence fin − début.
+- **Règles en base** (déclencheurs) : professionnel soignant actif de l'établissement, service
+  actif du même établissement, aucun rendez-vous pour un dossier archivé ; transitions de statut
+  limitées (planifié ↔ confirmé, puis réalisé, absent, annulé ou reporté ; correction absent ↔
+  réalisé) ; réalisé et absent seulement à partir de l'heure ; un rendez-vous clos n'est plus
+  modifiable ; « reporté » exige un nouveau rendez-vous relié (`rescheduled_from`, contrôle en fin
+  de transaction). Le conflit d'horaire du professionnel reste garanti par la contrainte
+  d'exclusion de la migration 0400 ; le message ne révèle rien de l'autre rendez-vous.
+- **Fonctions** `save_appointment` et `reschedule_appointment` (`SECURITY INVOKER`) : création ou
+  modification, report atomique (l'ancien passe à « reporté », le nouveau reprend type, motif,
+  professionnel et rappel si le consentement est toujours actif). Un chevauchement pour le même
+  patient lève `WBWRN` et demande une case de confirmation jamais cochée d'avance.
+- **Historique** : `appointment_events.changed_fields` (noms des champs, jamais leurs valeurs),
+  auteur et date ; l'audit général (`audit_logs`) continue de tracer chaque écriture.
+- **Consentement au rappel** (`reminder_consents`) : par responsable et par canal, mode de
+  recueil, date, auteur (fixé par la base), retrait daté et attribué ; aucune autre modification ;
+  un seul consentement actif par responsable et canal. Lecture : membres de l'établissement ;
+  écriture : rôles qui saisissent l'identité. Un rappel n'est accepté sur un rendez-vous qu'avec
+  un consentement actif et la coordonnée correspondante. Le retrait ne modifie pas les
+  rendez-vous existants : l'envoi (phase 10) revérifiera le consentement au moment d'envoyer
+  (REQ-NOT-004) ; la fiche du rendez-vous signale le retrait (RA-45).
+- **Fuseau** : saisie et affichage à l'heure de l'établissement (`facilities.timezone`, module
+  `src/lib/time/zone.ts` fondé sur `Intl`), y compris pour les fuseaux à changement d'heure (heure
+  inexistante refusée). Les autres écrans cliniques restent en UTC (RA-26).
+- **Interface** : agenda `/rendez-vous` (jour, semaine, mois, liste ; filtres par professionnel,
+  service et statut dans l'URL ; listes réduites au nom, à l'initiale et au numéro de dossier),
+  fiche `/rendez-vous/[id]` (détails, historique, confirmation, présence, absence, annulation et
+  report avec confirmation explicite des actions critiques, modification), page du patient
+  `/patients/[id]/rendez-vous` (à venir, passés, consentements), ajout rapide depuis une
+  consultation (`/rendez-vous/nouveau?patient=…&consultation=…`, date du prochain rendez-vous et
+  professionnel repris). Toute page liée à un dossier journalise l'accès avant lecture.
 
 ## Environnements
 

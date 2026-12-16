@@ -155,6 +155,10 @@ describe("REQ-SEC-010 Aucune donnée personnelle dans les URL", () => {
     ...listFiles(join(process.cwd(), "src/features/patients")),
     ...listFiles(join(process.cwd(), "src/app/(app)/patients")),
   ];
+  const appointmentFiles = [
+    ...listFiles(join(process.cwd(), "src/features/appointments")),
+    ...listFiles(join(process.cwd(), "src/app/(app)/rendez-vous")),
+  ];
 
   it("la recherche passe par une action serveur (POST), jamais par l'URL", () => {
     const search = readFileSync(join(process.cwd(), "src/features/patients/components/patient-search.tsx"), "utf8");
@@ -166,12 +170,23 @@ describe("REQ-SEC-010 Aucune donnée personnelle dans les URL", () => {
     }
   });
 
-  it("seul paramètre d'URL du registre : l'identifiant opaque d'un brouillon", () => {
+  it("paramètres d'URL du registre : identifiants opaques seulement (brouillon, patient, consultation)", () => {
     const params = new Set<string>();
     for (const file of files) {
       for (const match of readFileSync(file, "utf8").matchAll(/[?&]([a-zA-Z_]+)=/g)) params.add(match[1] ?? "");
     }
-    expect([...params]).toEqual(["brouillon"]);
+    expect([...params].sort()).toEqual(["brouillon", "consultation", "patient"]);
+  });
+
+  it("paramètres d'URL de l'agenda : identifiants opaques et filtres, jamais de nom ni de coordonnée", () => {
+    const allowed = ["consultation", "date", "etablissement", "patient", "professionnel", "service", "statut", "vue"];
+    for (const file of appointmentFiles) {
+      for (const match of readFileSync(file, "utf8").matchAll(/[?&]([a-zA-Z_]+)=/g)) {
+        expect(allowed, file).toContain(match[1]);
+      }
+    }
+    const model = readFileSync(join(process.cwd(), "src/features/appointments/model.ts"), "utf8");
+    for (const key of model.matchAll(/params\.set\("([a-z]+)"/g)) expect(allowed).toContain(key[1]);
   });
 
   it("le formulaire de recherche refuse une requête vide ou trop longue", () => {

@@ -40,6 +40,11 @@
 | REQ-CALC-007 | critique | 3b | implemente | supabase/tests/pgtap/070_import_referentiels.test.sql<br>tests/unit/growth/engine.test.ts<br>tests/unit/growth/import-pipeline.test.ts | non_teste |
 | REQ-CALC-008 | critique | 8 | implemente | tests/unit/growth/engine.test.ts | non_teste |
 | REQ-CALC-009 | critique | 3b | implemente | tests/unit/growth/reference-cases.test.ts | non_teste |
+| REQ-RDV-001 | eleve | 9 | implemente | supabase/tests/pgtap/140_rendez_vous.test.sql<br>tests/unit/appointments/model.test.ts | non_teste |
+| REQ-RDV-002 | moyen | 9 | implemente | supabase/tests/pgtap/140_rendez_vous.test.sql<br>tests/unit/appointments/model.test.ts | non_teste |
+| REQ-RDV-003 | eleve | 9 | implemente | supabase/tests/pgtap/140_rendez_vous.test.sql | non_teste |
+| REQ-RDV-004 | eleve | 9 | implemente | supabase/tests/pgtap/140_rendez_vous.test.sql<br>tests/unit/appointments/model.test.ts | non_teste |
+| REQ-RDV-005 | critique | 9 | implemente | supabase/tests/pgtap/140_rendez_vous.test.sql<br>tests/unit/appointments/model.test.ts | non_teste |
 | REQ-NOT-001 | critique | 10a | planifie | — | non_teste |
 | REQ-NOT-002 | critique | 10a | planifie | — | non_teste |
 | REQ-NOT-003 | eleve | 10a | planifie | — | non_teste |

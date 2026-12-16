@@ -50,7 +50,11 @@ test.describe("REQ-SEC-007 / REQ-SEC-015 Espace authentifié", () => {
       "/patients/00000000-0000-4000-8000-000000000000/consultations/00000000-0000-4000-8000-000000000001",
       "/patients/00000000-0000-4000-8000-000000000000/croissance",
       "/patients/00000000-0000-4000-8000-000000000000/documents/00000000-0000-4000-8000-000000000002",
+      "/patients/00000000-0000-4000-8000-000000000000/rendez-vous",
       "/rendez-vous",
+      "/rendez-vous?vue=mois&date=2026-03-01",
+      "/rendez-vous/nouveau?patient=00000000-0000-4000-8000-000000000000",
+      "/rendez-vous/00000000-0000-4000-8000-000000000003",
       "/administration",
     ]) {
       await page.goto(path);
