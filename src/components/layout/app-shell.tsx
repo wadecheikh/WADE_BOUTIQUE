@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, Stethoscope } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { APP_NAME } from "@/config/app";
+import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
+import { BrandMark, Cloud, Footprints, Heart, Star } from "@/components/decor/pediatric-decor";
 import { navItems, type NavHref } from "@/config/navigation";
 import { InactivityGuard } from "@/components/auth/inactivity-guard";
 import { signOut } from "@/features/auth/actions";
@@ -25,11 +26,11 @@ function NavLinks({ hrefs, onNavigate }: { hrefs: readonly NavHref[]; onNavigate
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
+              "flex min-h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold transition-colors",
               "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
               active
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -43,9 +44,12 @@ function NavLinks({ hrefs, onNavigate }: { hrefs: readonly NavHref[]; onNavigate
 
 function Brand() {
   return (
-    <Link href="/tableau-de-bord" className="flex items-center gap-2 font-semibold">
-      <Stethoscope className="text-primary size-5" aria-hidden="true" />
-      <span>{APP_NAME}</span>
+    <Link href="/tableau-de-bord" className="flex items-center gap-3 rounded-xl">
+      <BrandMark />
+      <span className="grid leading-tight">
+        <span className="font-heading text-base font-extrabold">{APP_NAME}</span>
+        <span className="text-muted-foreground text-xs font-normal">{APP_DESCRIPTION}</span>
+      </span>
     </Link>
   );
 }
@@ -64,6 +68,20 @@ function SignOutButton({ compact = false }: { compact?: boolean }) {
         {compact ? null : "Se déconnecter"}
       </Button>
     </form>
+  );
+}
+
+/** Petite scène décorative au bas du menu : nuages, étoiles, empreintes. */
+function SidebarDecor() {
+  return (
+    <div className="pointer-events-none relative mt-auto h-28" aria-hidden="true">
+      <Cloud className="absolute bottom-6 left-2 w-24 text-white" />
+      <Cloud className="absolute right-4 bottom-12 w-14 text-white/80" />
+      <Star className="text-sun absolute top-2 left-10 size-4" />
+      <Star className="text-sun/80 absolute top-8 right-10 size-3" />
+      <Heart className="text-peach absolute right-16 bottom-2 size-3.5" />
+      <Footprints className="text-primary/15 absolute right-1 bottom-0 w-12 rotate-12" />
+    </div>
   );
 }
 
@@ -87,10 +105,11 @@ export function AppShell({ children, navHrefs, displayName, inactivityMinutes }:
         Aller au contenu
       </a>
 
-      <aside className="bg-muted/30 hidden w-64 shrink-0 border-r p-4 lg:flex lg:flex-col lg:gap-6 print:hidden">
+      <aside className="from-sidebar to-secondary/60 relative hidden w-68 shrink-0 overflow-hidden border-r bg-gradient-to-b p-4 lg:flex lg:flex-col lg:gap-6 print:hidden">
         <Brand />
         <NavLinks hrefs={navHrefs} />
-        <div className="mt-auto flex flex-col gap-2 border-t pt-4">
+        <SidebarDecor />
+        <div className="relative mt-auto flex flex-col gap-2 border-t pt-4">
           <p className="truncate px-3 text-sm font-medium" title={displayName}>
             {displayName}
           </p>
@@ -99,7 +118,7 @@ export function AppShell({ children, navHrefs, displayName, inactivityMinutes }:
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center gap-3 border-b px-4 lg:hidden print:hidden">
+        <header className="bg-sidebar/90 flex h-16 items-center gap-3 border-b px-4 backdrop-blur lg:hidden print:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Ouvrir le menu">

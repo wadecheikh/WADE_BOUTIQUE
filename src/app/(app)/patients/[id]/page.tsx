@@ -1,5 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  Activity,
+  Baby,
+  CalendarHeart,
+  FileText,
+  HeartHandshake,
+  IdCard,
+  Ruler,
+  Stethoscope,
+  UsersRound,
+} from "lucide-react";
+import { SectionTitle } from "@/components/decor/section-title";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
@@ -122,7 +134,9 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
         <Card>
           <CardHeader>
             <CardTitle>
-              <h2>Identité</h2>
+              <SectionTitle icon={IdCard} tone="sky">
+                Identité
+              </SectionTitle>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -143,7 +157,9 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
         <Card>
           <CardHeader>
             <CardTitle>
-              <h2>Responsables</h2>
+              <SectionTitle icon={UsersRound} tone="mint">
+                Responsables
+              </SectionTitle>
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-6">
@@ -182,7 +198,9 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>
-                <h2>Naissance</h2>
+                <SectionTitle icon={Baby} tone="peach">
+                  Naissance
+                </SectionTitle>
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
@@ -214,7 +232,9 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>
-                <h2>Faible poids et méthode kangourou</h2>
+                <SectionTitle icon={HeartHandshake} tone="peach">
+                  Faible poids et méthode kangourou
+                </SectionTitle>
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
@@ -237,7 +257,9 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>
-                <h2>Consultations</h2>
+                <SectionTitle icon={Stethoscope} tone="sky">
+                  Consultations
+                </SectionTitle>
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
@@ -264,7 +286,9 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>
-                <h2>Croissance</h2>
+                <SectionTitle icon={Ruler} tone="mint">
+                  Croissance
+                </SectionTitle>
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
@@ -285,7 +309,9 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>
-              <h2>Rendez-vous</h2>
+              <SectionTitle icon={CalendarHeart} tone="lavender">
+                Rendez-vous
+              </SectionTitle>
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-3">
@@ -319,7 +345,9 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>
-                <h2>Statut du suivi</h2>
+                <SectionTitle icon={Activity} tone="sun">
+                  Statut du suivi
+                </SectionTitle>
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
@@ -365,7 +393,9 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>
-              <h2>Notice d&apos;information</h2>
+              <SectionTitle icon={FileText} tone="lavender">
+                Notice d&apos;information
+              </SectionTitle>
             </CardTitle>
           </CardHeader>
           <CardContent>
