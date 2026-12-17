@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { FacilityClock } from "@/components/layout/facility-clock";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -87,7 +88,11 @@ export default async function AppointmentsPage({
     <>
       <PageHeader
         title="Rendez-vous"
-        description={`${facility.name} · heures de l'établissement (${tz})`}
+        description={
+          <>
+            {facility.name} · <FacilityClock timeZone={tz} initial={new Date().toISOString()} />
+          </>
+        }
         actions={
           canSchedule ? (
             <Link href="/patients" className="text-primary text-sm underline underline-offset-4 hover:no-underline">

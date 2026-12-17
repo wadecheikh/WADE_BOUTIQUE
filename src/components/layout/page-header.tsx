@@ -11,7 +11,7 @@ export function PageHeader({
   actions,
 }: {
   title: string;
-  description?: string;
+  description?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
@@ -20,7 +20,7 @@ export function PageHeader({
       <div className="relative flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
-          {description ? <p className="text-foreground/70 text-sm">{description}</p> : null}
+          {description ? <div className="text-foreground/70 text-sm">{description}</div> : null}
         </div>
         {actions ? (
           <div className="flex flex-wrap gap-2 [&_[data-slot=badge]]:bg-white/85 [&_[data-slot=badge]]:shadow-sm">
