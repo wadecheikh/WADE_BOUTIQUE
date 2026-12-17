@@ -653,6 +653,27 @@
   version_app: null
   approbation: null
 
+- id: REQ-PAT-005
+  exigence: "Statut de suivi du patient (actif, transféré, perdu de vue, sorti, décédé) modifiable uniquement par les soignants de l'établissement, avec date (ni avant la naissance, ni future) et motif obligatoires ; décès réservé au médecin, confirmé explicitement (case non cochée par défaut) et suivi de l'annulation des rendez-vous à venir ; historique conservé (ancien et nouveau statut, auteur) et changement journalisé ; aucune modification directe du statut"
+  source: "Demande du porteur du projet (2026-12-17) ; cahier des charges §13 (traçabilité)"
+  risque: eleve
+  critere_acceptation: "Tests pgTAP 160 et tests unitaires verts ; revue par le pédiatre référent"
+  responsable_validation: "Pédiatre référent"
+  phase: 9
+  statut_impl: implemente
+  preuves:
+    [
+      supabase/migrations/20261225000100_statut_patient.sql,
+      "src/app/(app)/patients/[id]/page.tsx",
+      src/features/patients/status.ts,
+      supabase/tests/pgtap/160_statut_patient.test.sql,
+      tests/unit/patients/status.test.ts,
+    ]
+  resultat: non_teste
+  date: null
+  version_app: null
+  approbation: null
+
 # --- Notifications ----------------------------------------------------------------
 - id: REQ-NOT-001
   exigence: "Aucun envoi sans consentement valide pour le canal ; retrait appliqué immédiatement"

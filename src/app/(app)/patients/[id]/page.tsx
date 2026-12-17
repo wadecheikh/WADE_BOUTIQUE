@@ -12,7 +12,15 @@ import { formatGestationalAge, LBW_FOLLOWUP_KIND_LABELS } from "@/features/clini
 import { logRecordAccess } from "@/features/patients/record-access";
 import { todayIso } from "@/features/patients/schemas";
 import { formatLongDay } from "@/features/appointments/model";
-import { appointmentReaderFacilityIds, clinicalReaderFacilityIds, schedulingFacilityIds } from "@/lib/auth/access";
+import {
+  appointmentReaderFacilityIds,
+  clinicalReaderFacilityIds,
+  clinicalWriterFacilityIds,
+  physicianFacilityIds,
+  schedulingFacilityIds,
+} from "@/lib/auth/access";
+import { PatientStatusForm } from "@/features/patients/components/patient-status-form";
+import { statusChoices } from "@/features/patients/status";
 import { safeTimeZone, zonedParts } from "@/lib/time/zone";
 import { requireStaff } from "@/lib/auth/session";
 import { maskEmail, maskPhone } from "@/lib/security/mask";
@@ -62,6 +70,24 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
   const memberHere = snapshot.roles.some((r) => r.facilityId === patient.facility_id);
   const showClinical = !memberHere || clinicalReaderFacilityIds(snapshot.roles).includes(patient.facility_id);
   const birth = showClinical ? await loadBirthSummary(supabase, id, patient.facility_id) : null;
+
+  // Statut de suivi : historique lu sous RLS (lecteurs cliniques) ; changement par les soignants.
+  const canChangeStatus =
+    clinicalWriterFacilityIds(snapshot.roles).includes(patient.facility_id) && !patient.archived_at;
+  const isPhysician = physicianFacilityIds(snapshot.roles).includes(patient.facility_id);
+  const [{ data: statusHistory }, { data: clinicians }] = showClinical
+    ? await Promise.all([
+        supabase
+          .from("patient_outcomes")
+          .select("id, previous_status, new_status, occurred_on, notes, created_at, created_by")
+          .eq("patient_id", id)
+          .not("new_status", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(20),
+        supabase.rpc("list_facility_clinicians", { p_facility_id: patient.facility_id }),
+      ])
+    : [{ data: null }, { data: null }];
+  const authorName = new Map((clinicians ?? []).map((c) => [c.id, c.display_name]));
 
   // Prochain rendez-vous (lecteurs de l'agenda), à l'heure de l'établissement.
   const canReadAppointments = appointmentReaderFacilityIds(snapshot.roles).includes(patient.facility_id);
@@ -288,6 +314,53 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
             </span>
           </CardContent>
         </Card>
+
+        {showClinical ? (
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>
+                <h2>Statut du suivi</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <p className="text-sm">
+                Statut actuel : <Badge variant="secondary">{STATUS_LABELS[patient.status]}</Badge>
+              </p>
+              {statusHistory && statusHistory.length > 0 ? (
+                <ul className="grid gap-2 text-sm">
+                  {statusHistory.map((h) => (
+                    <li key={h.id} className="border-l-2 pl-3">
+                      <span className="font-medium">
+                        {h.previous_status ? STATUS_LABELS[h.previous_status] : "—"} →{" "}
+                        {h.new_status ? STATUS_LABELS[h.new_status] : "—"}
+                      </span>{" "}
+                      le {formatDate(h.occurred_on)}
+                      {h.created_by && authorName.has(h.created_by) ? ` · par ${authorName.get(h.created_by)}` : ""}
+                      {h.notes ? <span className="text-muted-foreground block">Motif : {h.notes}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground text-sm">Aucun changement de statut enregistré.</p>
+              )}
+              {canChangeStatus ? (
+                <details>
+                  <summary className="text-primary cursor-pointer text-sm underline underline-offset-4">
+                    Changer le statut
+                  </summary>
+                  <div className="mt-4">
+                    <PatientStatusForm
+                      patientId={id}
+                      choices={statusChoices(patient.status, isPhysician)}
+                      birthDate={patient.birth_date}
+                      today={today}
+                    />
+                  </div>
+                </details>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
 
         <Card className="lg:col-span-2">
           <CardHeader>

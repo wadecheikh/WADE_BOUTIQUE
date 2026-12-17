@@ -45,6 +45,7 @@
 | REQ-RDV-003 | eleve | 9 | implemente | supabase/tests/pgtap/140_rendez_vous.test.sql | non_teste |
 | REQ-RDV-004 | eleve | 9 | implemente | supabase/tests/pgtap/140_rendez_vous.test.sql<br>tests/unit/appointments/model.test.ts | non_teste |
 | REQ-RDV-005 | critique | 9 | implemente | supabase/tests/pgtap/140_rendez_vous.test.sql<br>tests/unit/appointments/model.test.ts | non_teste |
+| REQ-PAT-005 | eleve | 9 | implemente | supabase/tests/pgtap/160_statut_patient.test.sql<br>tests/unit/patients/status.test.ts | non_teste |
 | REQ-NOT-001 | critique | 10a | planifie | — | non_teste |
 | REQ-NOT-002 | critique | 10a | planifie | — | non_teste |
 | REQ-NOT-003 | eleve | 10a | planifie | — | non_teste |

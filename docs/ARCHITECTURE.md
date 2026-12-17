@@ -364,3 +364,18 @@ Les connecteurs de l'assistant de développement ne sont jamais reliés à la pr
   volontairement un facteur doit toujours saisir son code.
 - **Réactivation** : `update private.security_settings set mfa_required = true;` — sans
   modification du code ; les tests d'accès (pgTAP, matrice RLS) s'exécutent en mode exigé.
+
+### ADR-018 — Statut de suivi du patient
+
+- **Fonction** `public.change_patient_status` (`SECURITY INVOKER`, migration `20261225000100`) :
+  seul chemin de modification du statut (déclencheur `patients_status_guard` : refus de toute
+  modification directe, et de toute création à un autre statut que « actif »).
+- **Droits** : soignants de l'établissement (médecin, sage-femme / infirmier) ; enregistrer ou
+  corriger un décès : médecin uniquement. Dossier archivé : refusé.
+- **Contrôles** : statut différent de l'actuel, date entre la naissance et aujourd'hui, motif de
+  5 à 500 caractères, confirmation explicite du décès (`WBWRN`, case jamais cochée d'avance).
+- **Historique** : `patient_outcomes` reçoit `previous_status` et `new_status` (date, motif,
+  auteur fixé par la base) ; affiché sur la fiche du patient. Audit : `audit_logs` (nom du champ
+  `status`) et `record_versions`.
+- **Décès** : les rendez-vous planifiés ou confirmés à venir sont annulés (motif neutre), pour
+  qu'aucun rappel ne parte vers la famille. Les autres statuts ne touchent pas aux rendez-vous.

@@ -2307,10 +2307,12 @@ export type Database = {
           created_by: string | null;
           facility_id: string;
           id: string;
+          new_status: Database["public"]["Enums"]["patient_status"] | null;
           notes: string | null;
           occurred_on: string;
           outcome: Database["public"]["Enums"]["patient_outcome_kind"];
           patient_id: string;
+          previous_status: Database["public"]["Enums"]["patient_status"] | null;
           updated_at: string;
           updated_by: string | null;
         };
@@ -2320,10 +2322,12 @@ export type Database = {
           created_by?: string | null;
           facility_id: string;
           id?: string;
+          new_status?: Database["public"]["Enums"]["patient_status"] | null;
           notes?: string | null;
           occurred_on: string;
           outcome: Database["public"]["Enums"]["patient_outcome_kind"];
           patient_id: string;
+          previous_status?: Database["public"]["Enums"]["patient_status"] | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -2332,10 +2336,12 @@ export type Database = {
           created_by?: string | null;
           facility_id?: string;
           id?: string;
+          new_status?: Database["public"]["Enums"]["patient_status"] | null;
           notes?: string | null;
           occurred_on?: string;
           outcome?: Database["public"]["Enums"]["patient_outcome_kind"];
           patient_id?: string;
+          previous_status?: Database["public"]["Enums"]["patient_status"] | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -3021,6 +3027,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      change_patient_status: {
+        Args: {
+          p_confirm?: boolean;
+          p_occurred_on: string;
+          p_patient_id: string;
+          p_reason: string;
+          p_status: Database["public"]["Enums"]["patient_status"];
+        };
+        Returns: string;
+      };
       create_patient_record: {
         Args: {
           p_birth_date: string;
@@ -3065,7 +3081,7 @@ export type Database = {
           sex: Database["public"]["Enums"]["patient_sex"];
         }[];
       };
-      is_mfa_required: { Args: never; Returns: boolean };
+      is_mfa_required: { Args: Record<PropertyKey, never>; Returns: boolean };
       list_appointment_professionals: {
         Args: { p_facility_id: string };
         Returns: {
