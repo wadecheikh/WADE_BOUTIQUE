@@ -348,3 +348,19 @@ limité à trois usages déclarés (rappels, invitations, import des référenti
 | Notifications | fournisseur simulé | numéros de test en liste blanche | réelles           |
 
 Les connecteurs de l'assistant de développement ne sont jamais reliés à la production.
+
+### ADR-017 — Double authentification configurable (non exigée)
+
+- **Décision du porteur du projet** (2026-12-17) : le mot de passe seul suffit ; la double
+  authentification n'est plus imposée. Risque consigné : RA-48. Cette décision s'écarte de la
+  recommandation du cahier des charges (§13) et doit être revue avant toute donnée réelle.
+- **Mise en œuvre** (migration `20261224000100`) : réglage unique `private.security_settings`
+  (`mfa_required`, une ligne, valeur actuelle `false`), modifiable seulement par le propriétaire de
+  la base, chaque changement journalisé dans `audit_logs`. `private.is_aal2()` — utilisée par
+  toutes les règles d'accès — signifie désormais « niveau d'authentification suffisant » : aal2,
+  ou n'importe quel niveau si le réglage ne l'exige pas. Valeur sûre en cas de doute : exigée.
+- **Application** : `public.is_mfa_required()` (sans `SECURITY DEFINER`) est lu à chaque requête ;
+  l'activation du second facteur n'est imposée que si le réglage l'exige. Un compte qui a activé
+  volontairement un facteur doit toujours saisir son code.
+- **Réactivation** : `update private.security_settings set mfa_required = true;` — sans
+  modification du code ; les tests d'accès (pgTAP, matrice RLS) s'exécutent en mode exigé.

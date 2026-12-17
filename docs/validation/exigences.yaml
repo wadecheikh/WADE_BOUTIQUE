@@ -94,8 +94,8 @@
   approbation: null
 
 - id: REQ-SEC-007
-  exigence: "Double authentification (TOTP) obligatoire pour tout le personnel : aucun rôle n'ouvre d'accès aux données médicales sans session aal2"
-  source: "Cahier des charges §13 ; décision ADR-010 (étendue de l'administrateur à tout le personnel)"
+  exigence: "Double authentification (TOTP) pour tout le personnel, commandée par un réglage unique de la base (private.security_settings.mfa_required) : quand elle est exigée, aucun rôle n'ouvre d'accès aux données médicales sans session aal2. Réglage actuel : non exigée (ADR-017, RA-48)"
+  source: "Cahier des charges §13 ; décisions ADR-010 et ADR-017 (mot de passe seul, décision du porteur du projet)"
   risque: critique
   critere_acceptation: "En aal1, aucun établissement, patient, rendez-vous, export ni accès accordé ; seuls son profil, ses rôles et les référentiels restent lisibles ; l'interface impose l'activation puis la vérification du code"
   responsable_validation: "Auditeur sécurité indépendant"
@@ -104,6 +104,8 @@
   preuves:
     [
       supabase/migrations/20261217000100_double_authentification.sql,
+      supabase/migrations/20261224000100_double_authentification_optionnelle.sql,
+      supabase/tests/pgtap/150_double_authentification_optionnelle.test.sql,
       supabase/tests/pgtap/080_double_authentification.test.sql,
       src/lib/auth/access.ts,
     ]

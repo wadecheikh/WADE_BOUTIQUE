@@ -7,6 +7,11 @@
 -- session a été révoquée.
 
 set local search_path = public, extensions;
+
+-- Les tests d'accès vérifient le mode le plus strict : double authentification
+-- exigée (réglage global, migration 20261224000100). Le mode « mot de passe
+-- seul » est testé à part (150_double_authentification_optionnelle).
+update private.security_settings set mfa_required = true;
 create schema if not exists tests;
 
 create or replace function tests.uid(label text) returns uuid

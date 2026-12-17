@@ -3065,6 +3065,7 @@ export type Database = {
           sex: Database["public"]["Enums"]["patient_sex"];
         }[];
       };
+      is_mfa_required: { Args: never; Returns: boolean };
       list_appointment_professionals: {
         Args: { p_facility_id: string };
         Returns: {

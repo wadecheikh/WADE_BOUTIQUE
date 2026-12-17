@@ -76,8 +76,8 @@ export function InviteMemberForm({ facilities }: { facilities: FacilityOption[] 
       </fieldset>
 
       <p className="text-muted-foreground text-sm">
-        La personne reçoit un e-mail pour choisir son mot de passe, puis doit activer la double authentification avant
-        tout accès aux dossiers.
+        La personne reçoit un e-mail pour choisir son mot de passe. La double authentification lui sera demandée si
+        l&apos;établissement l&apos;exige.
       </p>
       <Button type="submit" className="h-11 w-full text-base sm:w-auto" disabled={pending} aria-busy={pending}>
         {pending ? "Envoi…" : "Envoyer l'invitation"}

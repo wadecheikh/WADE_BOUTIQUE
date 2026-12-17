@@ -7,7 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const DEFAULT_INACTIVITY_MINUTES = 15;
 
 /**
- * Espace authentifié : membre du personnel, double authentification validée (aal2),
+ * Espace authentifié : membre du personnel, double authentification validée quand elle est exigée,
  * compte actif avec au moins un rôle. Chaque page et chaque action serveur refait le
  * contrôle (requireStaff), et la base l'applique de son côté (RLS).
  */

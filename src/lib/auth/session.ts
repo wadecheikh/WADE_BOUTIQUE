@@ -25,8 +25,9 @@ export const getAuthSnapshot = cache(async (): Promise<AuthSnapshot> => {
   if (error || !claims?.sub) return { signedIn: false };
 
   const userId = claims.sub;
-  const [factors, profile, roles] = await Promise.all([
+  const [factors, mfaRequired, profile, roles] = await Promise.all([
     supabase.auth.mfa.listFactors(),
+    supabase.rpc("is_mfa_required"),
     supabase.from("profiles").select("is_active").eq("id", userId).maybeSingle(),
     supabase
       .from("user_roles")
@@ -45,6 +46,8 @@ export const getAuthSnapshot = cache(async (): Promise<AuthSnapshot> => {
     userId,
     aal: claims.aal === "aal2" ? "aal2" : "aal1",
     hasVerifiedFactor: (factors.data?.totp ?? []).some((f) => f.status === "verified"),
+    // En cas d'erreur de lecture, valeur sûre : exigée.
+    mfaRequired: mfaRequired.error ? true : mfaRequired.data !== false,
     profileActive: profile.data?.is_active === true,
     roles: activeRoles,
   };
@@ -56,7 +59,7 @@ async function currentPath(): Promise<string | undefined> {
 }
 
 /**
- * Exige un membre du personnel connecté en double authentification, avec un compte
+ * Exige un membre du personnel connecté (en double authentification si elle est exigée), avec un compte
  * actif et au moins un rôle. Sinon, redirige vers l'étape manquante.
  * À appeler dans chaque page et chaque action serveur de l'espace authentifié :
  * une mise en page (layout) ne protège pas les actions serveur.
@@ -70,7 +73,7 @@ export async function requireStaff(): Promise<SignedInSnapshot> {
   return snapshot;
 }
 
-/** Exige un administrateur (en aal2) ; la page n'existe pas pour les autres. */
+/** Exige un administrateur ; la page n'existe pas pour les autres. */
 export async function requireAdmin(): Promise<SignedInSnapshot> {
   const snapshot = await requireStaff();
   if (!snapshot.roles.some((r) => r.role === "admin")) notFound();

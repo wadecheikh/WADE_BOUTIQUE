@@ -14,7 +14,8 @@ export default function ForgotPasswordPage() {
       <div className="grid gap-4">
         <PasswordResetRequestForm />
         <p className="text-muted-foreground text-sm">
-          Votre double authentification vous sera demandée avant le changement de mot de passe.
+          Si vous avez activé la double authentification, votre code vous sera demandé avant le changement de mot de
+          passe.
         </p>
         <Link href="/connexion" className="text-primary text-sm underline underline-offset-4 hover:no-underline">
           Retour à la connexion

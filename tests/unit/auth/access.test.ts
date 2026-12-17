@@ -22,6 +22,7 @@ const signedIn = (s: Partial<Extract<AuthSnapshot, { signedIn: true }>> = {}): A
   userId: "22222222-2222-4222-8222-222222222222",
   aal: "aal2",
   hasVerifiedFactor: true,
+  mfaRequired: true,
   profileActive: true,
   roles: [role()],
   ...s,
@@ -127,5 +128,23 @@ describe("REQ-SEC-002 Navigation alignée sur la matrice RLS", () => {
     expect(
       adminFacilityIds([role({ role: "admin", facilityId: f }), role({ role: "admin", facilityId: f }), role()]),
     ).toEqual([f]);
+  });
+});
+
+describe("REQ-SEC-007 Double authentification non exigée (ADR-017, RA-48)", () => {
+  it("@critique aal1 sans facteur : accès avec le mot de passe seul", () => {
+    expect(decideAccess(signedIn({ aal: "aal1", hasVerifiedFactor: false, mfaRequired: false }))).toEqual({
+      kind: "ok",
+    });
+  });
+
+  it("@critique aal1 avec un facteur activé volontairement : le code reste demandé", () => {
+    expect(decideAccess(signedIn({ aal: "aal1", mfaRequired: false }))).toEqual({ kind: "mfa-verify" });
+  });
+
+  it("sans rôle actif : accès en attente, même sans second facteur", () => {
+    expect(decideAccess(signedIn({ aal: "aal1", hasVerifiedFactor: false, mfaRequired: false, roles: [] }))).toEqual({
+      kind: "pending",
+    });
   });
 });

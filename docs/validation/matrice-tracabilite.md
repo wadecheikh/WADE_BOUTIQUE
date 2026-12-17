@@ -10,7 +10,7 @@
 | REQ-SEC-004 | eleve | 1 | implemente | tests/unit/security/logger.test.ts | non_teste |
 | REQ-SEC-005 | moyen | 1 | implemente | tests/unit/security/mask.test.ts | non_teste |
 | REQ-SEC-006 | moyen | 1 | implemente | tests/unit/config/env.test.ts | non_teste |
-| REQ-SEC-007 | critique | 4 | implemente | supabase/tests/pgtap/080_double_authentification.test.sql<br>tests/e2e/shell.spec.ts<br>tests/unit/auth/access.test.ts | non_teste |
+| REQ-SEC-007 | critique | 4 | implemente | supabase/tests/pgtap/080_double_authentification.test.sql<br>supabase/tests/pgtap/150_double_authentification_optionnelle.test.sql<br>tests/e2e/shell.spec.ts<br>tests/unit/auth/access.test.ts | non_teste |
 | REQ-SEC-008 | critique | 3 | implemente | supabase/tests/pgtap/030_audit.test.sql | non_teste |
 | REQ-SEC-009 | eleve | 3 | implemente | supabase/tests/pgtap/010_rls_matrix.test.sql<br>supabase/tests/pgtap/040_dossier.test.sql | non_teste |
 | REQ-SEC-010 | eleve | 5 | implemente | supabase/tests/pgtap/090_registre.test.sql<br>tests/unit/patients/registre.test.ts | non_teste |

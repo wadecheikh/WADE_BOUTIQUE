@@ -4,8 +4,8 @@
  *
  * Ces décisions servent à orienter l'utilisateur (connexion, double authentification,
  * accès en attente) et à filtrer la navigation. Elles ne remplacent pas l'autorisation :
- * la base refuse d'elle-même toute donnée médicale hors session aal2 avec un rôle actif
- * (RLS, migration 20261217000100).
+ * la base refuse d'elle-même toute donnée médicale sans rôle actif, et hors session aal2
+ * quand la double authentification est exigée (RLS, migrations 20261217000100 et 20261224000100).
  */
 import type { Database } from "@/types/database";
 
@@ -27,6 +27,8 @@ export type AuthSnapshot =
       aal: Aal;
       /** Un facteur TOTP vérifié existe pour ce compte. */
       hasVerifiedFactor: boolean;
+      /** Double authentification exigée (réglage global de la base, ADR-017). */
+      mfaRequired: boolean;
       /** Profil présent et actif. */
       profileActive: boolean;
       /** Rôles actifs (non révoqués, non expirés). */
@@ -38,11 +40,16 @@ export type AccessDecision =
 
 /**
  * Ordre des contrôles : session → second facteur → compte actif avec au moins un rôle.
- * Le second facteur passe avant le reste : en aal1, la base ne confirme aucun accès.
+ * Le second facteur passe avant le reste : quand il est exigé, la base ne confirme
+ * aucun accès en aal1. Quand il ne l'est pas (ADR-017), un compte qui l'a activé
+ * volontairement doit tout de même saisir son code.
  */
 export function decideAccess(snapshot: AuthSnapshot): AccessDecision {
   if (!snapshot.signedIn) return { kind: "login" };
-  if (snapshot.aal !== "aal2") return { kind: snapshot.hasVerifiedFactor ? "mfa-verify" : "mfa-enroll" };
+  if (snapshot.aal !== "aal2") {
+    if (snapshot.hasVerifiedFactor) return { kind: "mfa-verify" };
+    if (snapshot.mfaRequired) return { kind: "mfa-enroll" };
+  }
   if (!snapshot.profileActive || snapshot.roles.length === 0) return { kind: "pending" };
   return { kind: "ok" };
 }

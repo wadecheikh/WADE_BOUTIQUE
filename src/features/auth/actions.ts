@@ -44,9 +44,15 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     return { error: isRateLimited(error) ? TOO_MANY : GENERIC_LOGIN_ERROR };
   }
 
-  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  const decision = aal?.nextLevel === "aal2" ? { kind: "mfa-verify" as const } : { kind: "mfa-enroll" as const };
-  redirect(pathForDecision(decision, suite) ?? AUTH_PATHS.mfaVerify);
+  const [{ data: aal }, mfaRequired] = await Promise.all([
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    supabase.rpc("is_mfa_required"),
+  ]);
+  if (aal?.nextLevel === "aal2") redirect(pathForDecision({ kind: "mfa-verify" }, suite) ?? AUTH_PATHS.mfaVerify);
+  if (mfaRequired.error || mfaRequired.data !== false) {
+    redirect(pathForDecision({ kind: "mfa-enroll" }, suite) ?? AUTH_PATHS.mfaEnroll);
+  }
+  redirect(suite);
 }
 
 async function endSession(reason: "inactivite" | "deconnexion"): Promise<never> {
@@ -169,7 +175,7 @@ export async function setNewPassword(_prev: FormState, formData: FormData): Prom
     }
     return { error: isRateLimited(error) ? TOO_MANY : "Le mot de passe n'a pas pu être modifié. Réessayez." };
   }
-  redirect(snapshot.hasVerifiedFactor ? DEFAULT_AFTER_LOGIN : AUTH_PATHS.mfaEnroll);
+  redirect(snapshot.hasVerifiedFactor || !snapshot.mfaRequired ? DEFAULT_AFTER_LOGIN : AUTH_PATHS.mfaEnroll);
 }
 
 /** Ouvre la session d'un lien d'invitation ou de réinitialisation, après clic explicite. */
