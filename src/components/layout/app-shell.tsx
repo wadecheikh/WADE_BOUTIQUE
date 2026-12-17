@@ -10,6 +10,7 @@ import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
 import { BrandMark, Cloud, Footprints, Heart, Star } from "@/components/decor/pediatric-decor";
 import { navItems, type NavHref } from "@/config/navigation";
 import { InactivityGuard } from "@/components/auth/inactivity-guard";
+import { AppFooter } from "@/components/layout/app-footer";
 import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
 
@@ -147,6 +148,7 @@ export function AppShell({ children, navHrefs, displayName, inactivityMinutes }:
         <main id="contenu" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6 lg:p-8">
           {children}
         </main>
+        <AppFooter className="border-t" />
         <InactivityGuard timeoutMinutes={inactivityMinutes} />
       </div>
     </div>

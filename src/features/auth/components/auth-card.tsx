@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Balloon, BrandMark, Cloud, Footprints, Heart, Star } from "@/components/decor/pediatric-decor";
 import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
+import { AppFooter } from "@/components/layout/app-footer";
 
 /** Cadre commun des pages de connexion, sur un ciel décoré. */
 export function AuthCard({
@@ -16,7 +17,7 @@ export function AuthCard({
   return (
     <main
       id="contenu"
-      className="from-sky/70 via-background to-secondary relative flex flex-1 items-center justify-center overflow-hidden bg-gradient-to-b p-4"
+      className="from-sky/70 via-background to-secondary relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-gradient-to-b p-4"
     >
       <div className="pointer-events-none absolute inset-0 print:hidden" aria-hidden="true">
         <Cloud className="absolute top-10 left-[6%] w-40 text-white" />
@@ -46,6 +47,7 @@ export function AuthCard({
         </CardHeader>
         <CardContent>{children}</CardContent>
       </Card>
+      <AppFooter className="relative mt-6 rounded-full bg-white/70 px-5 py-2 backdrop-blur" />
     </main>
   );
 }
