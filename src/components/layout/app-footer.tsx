@@ -1,6 +1,7 @@
 import { ExternalLink, Heart } from "lucide-react";
 import { APP_AUTHOR, FACILITY_LINK } from "@/config/app";
 import { cn } from "@/lib/utils";
+import { FacilityLogo } from "@/components/layout/facility-logo";
 
 /**
  * Pied de page : auteur de l'application et lien vers la page de l'établissement.
@@ -26,8 +27,9 @@ export function AppFooter({ className }: { className?: string }) {
         href={FACILITY_LINK.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-primary inline-flex items-center gap-1 underline underline-offset-4 hover:no-underline"
+        className="text-primary inline-flex items-center gap-1.5 underline underline-offset-4 hover:no-underline"
       >
+        <FacilityLogo size={20} className="ring-0" decorative />
         {FACILITY_LINK.label}
         <ExternalLink className="size-3" aria-hidden="true" />
         <span className="sr-only">(page Facebook, nouvel onglet)</span>

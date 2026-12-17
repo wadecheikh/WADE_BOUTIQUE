@@ -6,11 +6,12 @@ import { LogOut, Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
+import { APP_DESCRIPTION, APP_NAME, FACILITY_LINK } from "@/config/app";
 import { BrandMark, Cloud, Footprints, Heart, Star } from "@/components/decor/pediatric-decor";
 import { navItems, type NavHref } from "@/config/navigation";
 import { InactivityGuard } from "@/components/auth/inactivity-guard";
 import { AppFooter } from "@/components/layout/app-footer";
+import { FacilityLogo } from "@/components/layout/facility-logo";
 import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +73,16 @@ function SignOutButton({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** Établissement : logo et nom. */
+function FacilityCard() {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-white/70 p-2.5 shadow-sm">
+      <FacilityLogo size={44} decorative />
+      <span className="text-xs leading-snug font-semibold">{FACILITY_LINK.label}</span>
+    </div>
+  );
+}
+
 /** Petite scène décorative au bas du menu : nuages, étoiles, empreintes. */
 function SidebarDecor() {
   return (
@@ -108,6 +119,7 @@ export function AppShell({ children, navHrefs, displayName, inactivityMinutes }:
 
       <aside className="from-sidebar to-secondary/60 relative hidden w-68 shrink-0 overflow-hidden border-r bg-gradient-to-b p-4 lg:flex lg:flex-col lg:gap-6 print:hidden">
         <Brand />
+        <FacilityCard />
         <NavLinks hrefs={navHrefs} />
         <SidebarDecor />
         <div className="relative mt-auto flex flex-col gap-2 border-t pt-4">
@@ -132,6 +144,9 @@ export function AppShell({ children, navHrefs, displayName, inactivityMinutes }:
                   <Brand />
                 </SheetTitle>
               </SheetHeader>
+              <div className="pb-4">
+                <FacilityCard />
+              </div>
               <NavLinks hrefs={navHrefs} onNavigate={() => setOpen(false)} />
               <div className="mt-6 border-t pt-4">
                 <p className="truncate px-3 pb-2 text-sm font-medium">{displayName}</p>

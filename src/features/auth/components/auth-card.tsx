@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Balloon, BrandMark, Cloud, Footprints, Heart, Star } from "@/components/decor/pediatric-decor";
 import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
 import { AppFooter } from "@/components/layout/app-footer";
+import { FacilityLogo } from "@/components/layout/facility-logo";
 
 /** Cadre commun des pages de connexion, sur un ciel décoré. */
 export function AuthCard({
@@ -39,6 +40,7 @@ export function AuthCard({
               <span className="font-heading text-lg font-extrabold">{APP_NAME}</span>
               <span className="text-muted-foreground text-xs">{APP_DESCRIPTION}</span>
             </span>
+            <FacilityLogo size={56} className="ml-auto" />
           </div>
           <CardTitle className="pt-3">
             <h1 className="text-xl">{title}</h1>
