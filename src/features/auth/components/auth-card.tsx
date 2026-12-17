@@ -49,7 +49,7 @@ export function AuthCard({
         </CardHeader>
         <CardContent>{children}</CardContent>
       </Card>
-      <AppFooter className="relative mt-6 rounded-full bg-white/70 px-5 py-2 backdrop-blur" />
+      <AppFooter variant="auth" className="relative mt-4" />
     </main>
   );
 }

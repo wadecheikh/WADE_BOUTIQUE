@@ -163,7 +163,7 @@ export function AppShell({ children, navHrefs, displayName, inactivityMinutes }:
         <main id="contenu" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6 lg:p-8">
           {children}
         </main>
-        <AppFooter className="border-t" />
+        <AppFooter />
         <InactivityGuard timeoutMinutes={inactivityMinutes} />
       </div>
     </div>
