@@ -425,7 +425,7 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
 
 function Details({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
+    <dl className="grid grid-cols-[minmax(0,8.5rem)_1fr] gap-x-4 gap-y-2 text-sm sm:grid-cols-[11rem_1fr] sm:gap-x-6">
       {rows.map(([term, value]) => (
         <div key={term} className="contents">
           <dt className="text-muted-foreground">{term}</dt>

@@ -50,7 +50,9 @@ function Brand() {
       <BrandMark />
       <span className="grid leading-tight">
         <span className="font-heading text-base font-extrabold">{APP_NAME}</span>
-        <span className="text-muted-foreground text-xs font-normal">{APP_DESCRIPTION}</span>
+        <span className="text-muted-foreground hidden text-xs font-normal min-[420px]:block lg:block">
+          {APP_DESCRIPTION}
+        </span>
       </span>
     </Link>
   );

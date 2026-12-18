@@ -97,38 +97,74 @@ function SearchResults({ results, limitReached }: { results: PatientSummary[]; l
 /** Tableau de dossiers (recherche, derniers dossiers). Le lien mène à la fiche, journalisée. */
 export function PatientTable({ patients }: { patients: PatientSummary[] }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead scope="col">N° de dossier</TableHead>
-          <TableHead scope="col">Nom</TableHead>
-          <TableHead scope="col">Sexe</TableHead>
-          <TableHead scope="col">Naissance</TableHead>
-          <TableHead scope="col">Statut</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+    <>
+      {/* Téléphone : une carte par dossier, sans défilement horizontal. */}
+      <ul className="grid gap-2 sm:hidden">
         {patients.map((p) => (
-          <TableRow key={p.id}>
-            <TableCell className="font-mono">
-              <Link href={`/patients/${p.id}`} className="text-primary underline underline-offset-4 hover:no-underline">
-                {p.patientNumber}
-              </Link>
-            </TableCell>
-            <TableCell>
-              <span className="font-medium uppercase">{p.lastName}</span> {p.firstName ?? ""}
-            </TableCell>
-            <TableCell>{SEX_LABELS[p.sex]}</TableCell>
-            <TableCell>{formatDate(p.birthDate)}</TableCell>
-            <TableCell>
-              <span className="flex flex-wrap gap-1">
-                {p.status ? <Badge variant="secondary">{STATUS_LABELS[p.status]}</Badge> : null}
-                {p.archived ? <Badge variant="outline">Archivé</Badge> : null}
+          <li key={p.id}>
+            <Link
+              href={`/patients/${p.id}`}
+              className="bg-card hover:border-primary/40 focus-visible:ring-ring/50 block rounded-xl border p-3 shadow-xs outline-none focus-visible:ring-3"
+            >
+              <span className="flex items-start justify-between gap-2">
+                <span className="min-w-0">
+                  <span className="block font-medium">
+                    <span className="uppercase">{p.lastName}</span> {p.firstName ?? ""}
+                  </span>
+                  <span className="text-primary block font-mono text-sm underline underline-offset-4">
+                    {p.patientNumber}
+                  </span>
+                </span>
+                <span className="flex shrink-0 flex-wrap justify-end gap-1">
+                  {p.status ? <Badge variant="secondary">{STATUS_LABELS[p.status]}</Badge> : null}
+                  {p.archived ? <Badge variant="outline">Archivé</Badge> : null}
+                </span>
               </span>
-            </TableCell>
-          </TableRow>
+              <span className="text-muted-foreground mt-1 block text-sm">
+                {SEX_LABELS[p.sex]} · né(e) le {formatDate(p.birthDate)}
+              </span>
+            </Link>
+          </li>
         ))}
-      </TableBody>
-    </Table>
+      </ul>
+      <div className="hidden sm:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">N° de dossier</TableHead>
+              <TableHead scope="col">Nom</TableHead>
+              <TableHead scope="col">Sexe</TableHead>
+              <TableHead scope="col">Naissance</TableHead>
+              <TableHead scope="col">Statut</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {patients.map((p) => (
+              <TableRow key={p.id}>
+                <TableCell className="font-mono">
+                  <Link
+                    href={`/patients/${p.id}`}
+                    className="text-primary underline underline-offset-4 hover:no-underline"
+                  >
+                    {p.patientNumber}
+                  </Link>
+                </TableCell>
+                <TableCell>
+                  <span className="font-medium uppercase">{p.lastName}</span> {p.firstName ?? ""}
+                </TableCell>
+                <TableCell>{SEX_LABELS[p.sex]}</TableCell>
+                <TableCell>{formatDate(p.birthDate)}</TableCell>
+                <TableCell>
+                  <span className="flex flex-wrap gap-1">
+                    {p.status ? <Badge variant="secondary">{STATUS_LABELS[p.status]}</Badge> : null}
+                    {p.archived ? <Badge variant="outline">Archivé</Badge> : null}
+                  </span>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }

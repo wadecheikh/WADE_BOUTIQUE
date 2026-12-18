@@ -109,11 +109,14 @@ export default async function ConsultationsPage({ params }: { params: Promise<{ 
             <p className="text-muted-foreground text-sm">Aucune consultation enregistrée.</p>
           ) : (
             <div className="overflow-x-auto">
+              <p className="text-muted-foreground mb-2 text-xs sm:hidden" aria-hidden>
+                Faites glisser le tableau vers la gauche pour voir toutes les colonnes.
+              </p>
               <table className="w-full min-w-[720px] text-left text-sm">
                 <caption className="sr-only">Consultations, de la plus récente à la plus ancienne</caption>
                 <thead className="text-muted-foreground border-b">
                   <tr>
-                    <th scope="col" className="py-2 pr-3 font-medium">
+                    <th scope="col" className="bg-card sticky left-0 py-2 pr-3 font-medium">
                       Date
                     </th>
                     <th scope="col" className="py-2 pr-3 font-medium">
@@ -145,7 +148,7 @@ export default async function ConsultationsPage({ params }: { params: Promise<{ 
                     const age = ageAt(c.consulted_at);
                     return (
                       <tr key={c.id} className={c.archived_at ? "text-muted-foreground line-through" : "border-b"}>
-                        <td className="py-2 pr-3 whitespace-nowrap">
+                        <td className="bg-card sticky left-0 py-2 pr-3 whitespace-nowrap">
                           <Link
                             href={`/patients/${id}/consultations/${c.id}`}
                             className="text-primary underline underline-offset-4 hover:no-underline"

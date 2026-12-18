@@ -83,7 +83,7 @@ export function DayView({ day, items }: { day: string; items: AgendaItem[] }) {
 
 export function WeekView({ byDay, today }: { byDay: Map<string, AgendaItem[]>; today: string }) {
   return (
-    <div className="grid gap-3 md:grid-cols-7">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
       {[...byDay.entries()].map(([day, items]) => (
         <section key={day} aria-label={formatLongDay(day)} className="grid content-start gap-2">
           <h3 className={cn("text-sm font-medium", day === today && "text-primary")}>
@@ -116,13 +116,17 @@ export function MonthView({
 }) {
   const MAX = 3;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] table-fixed border-collapse text-sm">
+    <div>
+      <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">Rendez-vous du mois, par jour</caption>
         <thead>
           <tr>
             {WEEKDAYS.map((d) => (
-              <th key={d} scope="col" className="text-muted-foreground py-1 text-left text-xs font-medium">
+              <th
+                key={d}
+                scope="col"
+                className="text-muted-foreground py-1 text-center text-xs font-medium sm:text-left"
+              >
                 {d}
               </th>
             ))}
@@ -134,7 +138,10 @@ export function MonthView({
               {week.map(([day, items]) => (
                 <td
                   key={day}
-                  className={cn("h-24 border p-1 align-top", day.slice(0, 7) !== month.slice(0, 7) && "bg-muted/40")}
+                  className={cn(
+                    "h-14 border p-1 align-top sm:h-24",
+                    day.slice(0, 7) !== month.slice(0, 7) && "bg-muted/40",
+                  )}
                 >
                   <Link
                     href={dayHref(day)}
@@ -146,7 +153,18 @@ export function MonthView({
                   >
                     {Number(day.slice(8))}
                   </Link>
-                  <div className="mt-1 grid gap-1">
+                  {/* Téléphone : un simple compteur, le détail s'ouvre sur la vue du jour. */}
+                  {items.length > 0 ? (
+                    <Link
+                      href={dayHref(day)}
+                      tabIndex={-1}
+                      aria-hidden
+                      className="bg-primary text-primary-foreground mt-1 flex size-5 items-center justify-center rounded-full text-[0.65rem] font-semibold sm:hidden"
+                    >
+                      {items.length}
+                    </Link>
+                  ) : null}
+                  <div className="mt-1 hidden gap-1 sm:grid">
                     {items.slice(0, MAX).map((item) => (
                       <ItemLine key={item.id} item={item} compact />
                     ))}
@@ -169,66 +187,99 @@ export function MonthView({
 export function ListView({ items, showDate = true }: { items: AgendaItem[]; showDate?: boolean }) {
   if (items.length === 0) return <p className="text-muted-foreground text-sm">Aucun rendez-vous.</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-left text-sm">
-        <caption className="sr-only">Rendez-vous</caption>
-        <thead className="text-muted-foreground border-b">
-          <tr>
-            {showDate ? (
-              <th scope="col" className="py-2 pr-3 font-medium">
-                Date
-              </th>
-            ) : null}
-            <th scope="col" className="py-2 pr-3 font-medium">
-              Heure
-            </th>
-            <th scope="col" className="py-2 pr-3 font-medium">
-              Patient
-            </th>
-            <th scope="col" className="py-2 pr-3 font-medium">
-              Type
-            </th>
-            <th scope="col" className="py-2 pr-3 font-medium">
-              Professionnel
-            </th>
-            <th scope="col" className="py-2 pr-3 font-medium">
-              Service
-            </th>
-            <th scope="col" className="py-2 pr-3 font-medium">
-              Statut
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id} className={cn("border-b", closed(item.status) && "text-muted-foreground")}>
-              {showDate ? <td className="py-2 pr-3 whitespace-nowrap">{formatShortDay(item.day)}</td> : null}
-              <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+    <>
+      {/* Téléphone : une carte par rendez-vous. */}
+      <ul className="grid gap-2 md:hidden">
+        {items.map((item) => (
+          <li
+            key={item.id}
+            className={cn("bg-card rounded-xl border p-3 text-sm", closed(item.status) && "text-muted-foreground")}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-medium tabular-nums">
+                {showDate ? `${formatShortDay(item.day)} · ` : null}
                 {item.startTime}–{item.endTime}
-              </td>
-              <td className="py-2 pr-3">
-                <Link
-                  href={`/rendez-vous/${item.id}`}
-                  className={cn(
-                    "text-primary underline underline-offset-4 hover:no-underline",
-                    closed(item.status) && "text-muted-foreground line-through",
-                  )}
-                >
-                  {item.patientLabel}
-                </Link>
-                <span className="text-muted-foreground block text-xs">dossier {item.patientNumber}</span>
-              </td>
-              <td className="py-2 pr-3">{categoryLabel(item.category)}</td>
-              <td className="py-2 pr-3">{item.professional ?? "—"}</td>
-              <td className="py-2 pr-3">{item.service ?? "—"}</td>
-              <td className="py-2 pr-3">
-                <StatusBadge status={item.status} />
-              </td>
+              </span>
+              <StatusBadge status={item.status} />
+            </div>
+            <Link
+              href={`/rendez-vous/${item.id}`}
+              className={cn(
+                "text-primary mt-1 inline-block underline underline-offset-4 hover:no-underline",
+                closed(item.status) && "text-muted-foreground line-through",
+              )}
+            >
+              {item.patientLabel}
+            </Link>
+            <span className="text-muted-foreground block text-xs">
+              dossier {item.patientNumber} · {categoryLabel(item.category)}
+              {item.professional ? ` · ${item.professional}` : ""}
+              {item.service ? ` · ${item.service}` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <caption className="sr-only">Rendez-vous</caption>
+          <thead className="text-muted-foreground border-b">
+            <tr>
+              {showDate ? (
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Date
+                </th>
+              ) : null}
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Heure
+              </th>
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Patient
+              </th>
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Type
+              </th>
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Professionnel
+              </th>
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Service
+              </th>
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Statut
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={item.id} className={cn("border-b", closed(item.status) && "text-muted-foreground")}>
+                {showDate ? <td className="py-2 pr-3 whitespace-nowrap">{formatShortDay(item.day)}</td> : null}
+                <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+                  {item.startTime}–{item.endTime}
+                </td>
+                <td className="py-2 pr-3">
+                  <Link
+                    href={`/rendez-vous/${item.id}`}
+                    className={cn(
+                      "text-primary underline underline-offset-4 hover:no-underline",
+                      closed(item.status) && "text-muted-foreground line-through",
+                    )}
+                  >
+                    {item.patientLabel}
+                  </Link>
+                  <span className="text-muted-foreground block text-xs">dossier {item.patientNumber}</span>
+                </td>
+                <td className="py-2 pr-3">{categoryLabel(item.category)}</td>
+                <td className="py-2 pr-3">{item.professional ?? "—"}</td>
+                <td className="py-2 pr-3">{item.service ?? "—"}</td>
+                <td className="py-2 pr-3">
+                  <StatusBadge status={item.status} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

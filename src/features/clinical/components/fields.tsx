@@ -1,5 +1,6 @@
 "use client";
 
+import { selectClass } from "@/components/forms/field-classes";
 import { startTransition, useActionState, useId, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,9 +8,6 @@ import { Label } from "@/components/ui/label";
 import { FormMessage } from "@/features/auth/components/form-kit";
 import type { ClinicalState } from "@/features/clinical/actions";
 import { cn } from "@/lib/utils";
-
-export const selectClass =
-  "border-input bg-transparent focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-full rounded-lg border px-2.5 text-base outline-none focus-visible:ring-3 aria-invalid:border-destructive disabled:opacity-60";
 
 const textareaClass =
   "border-input bg-transparent focus-visible:border-ring focus-visible:ring-ring/50 min-h-20 w-full rounded-lg border px-2.5 py-2 text-base outline-none focus-visible:ring-3 aria-invalid:border-destructive disabled:opacity-60";
@@ -196,3 +194,5 @@ export function TriStateField({ defaultValue, ...props }: Common & { defaultValu
     />
   );
 }
+
+export { selectClass };

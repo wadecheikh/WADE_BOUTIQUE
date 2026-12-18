@@ -20,7 +20,7 @@ import {
   VIEW_LABELS,
   type AgendaView,
 } from "@/features/appointments/model";
-import { selectClass } from "@/features/clinical/components/fields";
+import { selectClass } from "@/components/forms/field-classes";
 import { appointmentReaderFacilityIds, schedulingFacilityIds } from "@/lib/auth/access";
 import { requireStaff } from "@/lib/auth/session";
 import { errorCode, logger } from "@/lib/security/logger";
@@ -135,7 +135,7 @@ export default async function AppointmentsPage({
             </h2>
           </div>
 
-          <form method="get" action="/rendez-vous" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <form method="get" action="/rendez-vous" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <input type="hidden" name="vue" value={query.view} />
             {readable.length > 1 ? (
               <FilterSelect
@@ -146,9 +146,9 @@ export default async function AppointmentsPage({
                 allLabel={null}
               />
             ) : null}
-            <label className="grid gap-1 text-sm">
+            <label className="grid min-w-0 gap-1 text-sm">
               Date
-              <input type="date" name="date" defaultValue={query.date} className={selectClass} />
+              <input type="date" name="date" defaultValue={query.date} className={cn(selectClass, "min-w-0")} />
             </label>
             <FilterSelect
               name="professionnel"
@@ -163,7 +163,7 @@ export default async function AppointmentsPage({
               value={query.status}
               options={Object.entries(STATUS_LABELS).map(([id, label]) => ({ id, label }))}
             />
-            <Button type="submit" variant="outline" className="h-11 self-end">
+            <Button type="submit" variant="outline" className="col-span-2 h-11 self-end lg:col-span-1">
               Filtrer
             </Button>
           </form>
@@ -214,7 +214,7 @@ function FilterSelect({
   allLabel?: string | null;
 }) {
   return (
-    <label className={cn("grid gap-1 text-sm")}>
+    <label className={cn("grid min-w-0 gap-1 text-sm")}>
       {label}
       <select name={name} defaultValue={value ?? ""} className={selectClass}>
         {allLabel ? <option value="">{allLabel}</option> : null}
